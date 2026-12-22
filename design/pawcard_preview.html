@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PawSpark — Collectible PawCard & Rescue Twin Certificate</title>
+<style>
+  :root {
+    --bg: #EAE2D3;
+    --panel: #FBF7EE;
+    --ink: #1E3F35;
+    --body: #2A2621;
+    --muted: #6C6358;
+    --accent: #B85A3A;
+    --gold: #B68B46;
+    --line: #D8CBB4;
+    --sage: #E2EAE3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(circle at top left, #F2ECE0 0%, var(--bg) 60%, #E0D6C3 100%);
+    color: var(--body);
+    min-height: 100vh;
+    padding: 24px 16px 40px;
+  }
+  .studio {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 28px;
+    align-items: start;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: sticky;
+    top: 20px;
+  }
+  .stage-meta {
+    width: 100%;
+    max-width: 540px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  canvas#card {
+    width: 100%;
+    max-width: 540px;
+    height: auto;
+    display: block;
+    border-radius: 6px;
+    box-shadow: 0 22px 54px rgba(30, 63, 53, 0.2), 0 4px 12px rgba(30, 63, 53, 0.08);
+    background: #F6EFE2;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 12px 32px rgba(38, 35, 31, 0.08);
+  }
+  .brand-head {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+  .brand-head h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--ink);
+    font-size: 24px;
+    letter-spacing: -0.01em;
+  }
+  .brand-head p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .group { margin-bottom: 15px; }
+  .group-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin-bottom: 7px;
+  }
+  .group-label span.sub {
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  input[type="text"], select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #FFFDF8;
+    color: var(--body);
+    font-size: 13.5px;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus { border-color: var(--ink); }
+  .upload-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px dashed var(--gold);
+    border-radius: 7px;
+    background: #F4EDE0;
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .upload-btn:hover { background: #EBE1CE; }
+  .upload-btn input { display: none; }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--ink);
+    cursor: pointer;
+  }
+  .score-readout {
+    min-width: 56px;
+    text-align: center;
+    font-family: Georgia, serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--sage);
+    border: 1px solid rgba(30, 63, 53, 0.25);
+    border-radius: 7px;
+    padding: 3px 6px;
+  }
+  .segmented {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .segmented.cols-2 { grid-template-columns: 1fr 1fr; }
+  .seg-btn {
+    padding: 9px 6px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #FFFDF8;
+    color: var(--body);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+    line-height: 1.25;
+  }
+  .seg-btn small { display: block; font-size: 10.5px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .seg-btn.active {
+    background: var(--ink);
+    color: #FBF7EE;
+    border-color: var(--ink);
+  }
+  .seg-btn.active small { color: #CFE0D5; }
+  .seg-btn.active.accent {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .seg-btn.active.accent small { color: #F7DCD2; }
+  .trait-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .trait-chip {
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #FFFDF8;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .trait-chip.active {
+    background: var(--sage);
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 15px;
+    border-top: 1px solid var(--line);
+  }
+  .btn-primary {
+    width: 100%;
+    padding: 12px 14px;
+    border: none;
+    border-radius: 8px;
+    background: var(--ink);
+    color: #FBF7EE;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-primary:hover { background: #163028; }
+  .btn-ghost {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-ghost:hover { color: var(--ink); border-color: var(--ink); }
+  .note {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.4;
+    text-align: center;
+    margin-top: 4px;
+  }
+  @media (max-width: 900px) {
+    .studio { grid-template-columns: 1fr; }
+    .stage { position: static; }
+  }
+</style>
+</head>
+<body>
+<div class="studio">
+  <div class="stage">
+    <div class="stage-meta">
+      <span>Live Canvas · 1080 × 1350 px (4:5)</span>
+      <span id="modeBadge">Free Preview</span>
+    </div>
+    <canvas id="card" width="1080" height="1350" aria-label="PawCard and Rescue Twin Certificate preview"></canvas>
+  </div>
+
+  <aside class="panel">
+    <div class="brand-head">
+      <h1>PawSpark Studio</h1>
+      <p>Zero-server HTML5 Canvas generator for the PetFinder.my · AI Fur Good Rescue Twin certificate.</p>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Photos <span class="sub">Stays in browser (zero upload)</span></div>
+      <div class="row-2">
+        <label class="upload-btn">
+          + Your Pet Photo
+          <input type="file" id="petPhotoInput" accept="image/*">
+        </label>
+        <label class="upload-btn">
+          + Rescue Twin Photo
+          <input type="file" id="twinPhotoInput" accept="image/*">
+        </label>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="row-2">
+        <div>
+          <div class="group-label">Your Pet</div>
+          <input type="text" id="petName" value="Kopi" maxlength="20">
+        </div>
+        <div>
+          <div class="group-label">Rescue Twin</div>
+          <input type="text" id="twinName" value="Milo" maxlength="20">
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="row-2">
+        <div>
+          <div class="group-label">Twin ID</div>
+          <input type="text" id="twinId" value="MY-4821" maxlength="12">
+        </div>
+        <div>
+          <div class="group-label">Malaysia State</div>
+          <select id="stateSelect"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Pawpularity Score <span class="sub">ONNX client-side output</span></div>
+      <div class="slider-row">
+        <input type="range" id="scoreSlider" min="0" max="100" value="87">
+        <div class="score-readout" id="scoreVal">87</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Top 3 Photo Traits <span class="sub" id="traitHint">3 / 3 selected</span></div>
+      <div class="trait-grid" id="traitGrid"></div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Impact Tier <span class="sub">Simulated FPX / DuitNow / Stripe</span></div>
+      <div class="segmented" id="tierBtns">
+        <button type="button" class="seg-btn" data-tier="10">RM 10<small>Meals</small></button>
+        <button type="button" class="seg-btn active" data-tier="25">RM 25<small>Vax / Deworm</small></button>
+        <button type="button" class="seg-btn" data-tier="50">RM 50<small>Spay Share</small></button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Edition / Watermark</div>
+      <div class="segmented cols-2" id="modeBtns">
+        <button type="button" class="seg-btn active" data-mode="preview">Free Preview<small>Watermarked</small></button>
+        <button type="button" class="seg-btn" data-mode="hd">Unlocked HD<small>Clean + Gold Foil</small></button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-primary" id="downloadBtn">Download 1080×1350 PNG</button>
+      <button type="button" class="btn-ghost" id="resetBtn">Reset Sample Portraits</button>
+      <p class="note">Hackathon prototype: simulated checkout. No external fonts, trackers, or server inference used.</p>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const W = 1080, H = 1350;
+  const canvas = document.getElementById('card');
+  const ctx = canvas.getContext('2d');
+
+  const PAL = {
+    paper: '#F6EFE2',
+    card: '#FFFDF8',
+    parchment: '#EFE6D5',
+    ink: '#1E3F35',
+    body: '#26231F',
+    muted: '#6E655A',
+    accent: '#B85A3A',
+    gold: '#B68B46',
+    sage: '#E2EAE3',
+    line: '#CFC2AC'
+  };
+
+  const STATES = [
+    { name: 'Selangor', code: 'SEL', region: 'Klang Valley Shelters' },
+    { name: 'Kuala Lumpur', code: 'KUL', region: 'Klang Valley Shelters' },
+    { name: 'Putrajaya', code: 'PJY', region: 'Klang Valley Shelters' },
+    { name: 'Penang', code: 'PNG', region: 'Northern Shelters' },
+    { name: 'Johor', code: 'JHR', region: 'Southern Shelters' },
+    { name: 'Perak', code: 'PRK', region: 'Northern Shelters' },
+    { name: 'Melaka', code: 'MLK', region: 'Southern Shelters' },
+    { name: 'Negeri Sembilan', code: 'NSN', region: 'Central Shelters' },
+    { name: 'Pahang', code: 'PHG', region: 'East Coast Shelters' },
+    { name: 'Kedah', code: 'KDH', region: 'Northern Shelters' },
+    { name: 'Perlis', code: 'PLS', region: 'Northern Shelters' },
+    { name: 'Kelantan', code: 'KTN', region: 'East Coast Shelters' },
+    { name: 'Terengganu', code: 'TRG', region: 'East Coast Shelters' },
+    { name: 'Sabah', code: 'SBH', region: 'East Malaysia Rescues' },
+    { name: 'Sarawak', code: 'SWK', region: 'East Malaysia Rescues' },
+    { name: 'Labuan', code: 'LBN', region: 'East Malaysia Rescues' }
+  ];
+
+  // Maps directly to PetFinder.my's 12 Pawpularity photo trait columns
+  const TRAITS = [
+    { id: 'Focus', label: 'Sharp Focus', col: 'Subject Focus' },
+    { id: 'Eyes', label: 'Expressive Eyes', col: 'Eyes' },
+    { id: 'Face', label: 'Clear Face', col: 'Face' },
+    { id: 'Near', label: 'Close-Up', col: 'Near' },
+    { id: 'Action', label: 'Action Pose', col: 'Action' },
+    { id: 'Accessory', label: 'Accessory', col: 'Accessory' },
+    { id: 'Group', label: 'Group Shot', col: 'Group' },
+    { id: 'Collage', label: 'Collage', col: 'Collage' },
+    { id: 'Human', label: 'With Human', col: 'Human' },
+    { id: 'Occlusion', label: 'Peek-a-Boo', col: 'Occlusion' },
+    { id: 'Info', label: 'Info Frame', col: 'Info' },
+    { id: 'Blur', label: 'Soft Bokeh', col: 'Blur' }
+  ];
+
+  const TIERS = {
+    10: {
+      amount: 10,
+      title: 'RM 10  ·  Shelter Meals Pack',
+      stampTop: 'SHELTER MEALS',
+      stampMid: 'RM 10',
+      stampSub: 'STAPLE FOOD',
+      desc: 'Helps fund up to 1 week of staple dry meals for a rescued cat, or 3–4 days of starter meals for a kampung dog.',
+      railNote: 'DuitNow QR target'
+    },
+    25: {
+      amount: 25,
+      title: 'RM 25  ·  Vax & Deworm Share',
+      stampTop: 'VAX & DEWORM',
+      stampMid: 'RM 25',
+      stampSub: 'CARE SHARE',
+      desc: 'Covers broad-spectrum deworming and contributes toward 1 NGO-rate core vaccine dose for a Malaysian shelter rescue.',
+      railNote: 'DuitNow QR / FPX'
+    },
+    50: {
+      amount: 50,
+      title: 'RM 50  ·  Spay / Neuter Share',
+      stampTop: 'SPAY / NEUTER',
+      stampMid: 'RM 50',
+      stampSub: 'TNR SHARE',
+      desc: 'Contributes toward ~30–60% of a subsidized cat neuter/spay slot (or a share of a dog slot) to help end the stray cycle.',
+      railNote: 'FPX / DuitNow / Card'
+    }
+  };
+
+  const state = {
+    petName: 'Kopi',
+    twinName: 'Milo',
+    twinId: 'MY-4821',
+    stateCode: 'SEL',
+    score: 87,
+    traits: ['Eyes', 'Focus', 'Near'],
+    tier: 25,
+    mode: 'preview',
+    petImg: null,
+    twinImg: null
+  };
+
+  // Precompute cotton-paper grain pattern once for crisp, fast redraws
+  const grainPattern = (() => {
+    const g = document.createElement('canvas');
+    g.width = 160; g.height = 160;
+    const gc = g.getContext('2d');
+    for (let i = 0; i < 1600; i++) {
+      const x = Math.random() * 160;
+      const y = Math.random() * 160;
+      const alpha = Math.random() * 0.04;
+      gc.fillStyle = i % 2 === 0 ? `rgba(110,95,70,${alpha})` : `rgba(255,253,245,${alpha * 1.4})`;
+      gc.fillRect(x, y, Math.random() > 0.8 ? 2 : 1, 1);
+    }
+    return ctx.createPattern(g, 'repeat');
+  })();
+
+  function fmtRM(val) { return 'RM ' + val.toFixed(2); }
+
+  function roundRectPath(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function drawSpacedText(c, text, x, y, spacing, align = 'left') {
+    const chars = Array.from(text);
+    const widths = chars.map(ch => c.measureText(ch).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + spacing * Math.max(0, chars.length - 1);
+    let curX = align === 'center' ? x - totalW / 2 : (align === 'right' ? x - totalW : x);
+    const prevAlign = c.textAlign;
+    c.textAlign = 'left';
+    chars.forEach((ch, idx) => {
+      c.fillText(ch, curX, y);
+      curX += widths[idx] + spacing;
+    });
+    c.textAlign = prevAlign;
+    return totalW;
+  }
+
+  function wrapText(c, text, x, y, maxW, lineH, maxLines = 2) {
+    const words = text.split(/\s+/);
+    let line = '', lines = [];
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (c.measureText(test).width > maxW && line) {
+        lines.push(line);
+        line = w;
+        if (lines.length === maxLines - 1) break;
+      } else {
+        line = test;
+      }
+    }
+    if (lines.length < maxLines) lines.push(line);
+    const used = lines.join(' ').split(/\s+/).length;
+    if (used < words.length) {
+      let last = lines[lines.length - 1];
+      while (c.measureText(last + '…').width > maxW && last.length > 0) last = last.slice(0, -1);
+      lines[lines.length - 1] = last.trim() + '…';
+    }
+    lines.forEach((ln, i) => c.fillText(ln, x, y + i * lineH));
+  }
+
+  function drawImageCover(c, img, x, y, w, h) {
+    const ir = img.width / img.height;
+    const br = w / h;
+    let sx = 0, sy = 0, sw = img.width, sh = img.height;
+    if (ir > br) {
+      sw = img.height * br;
+      sx = (img.width - sw) / 2;
+    } else {
+      sh = img.width / br;
+      sy = (img.height - sh) / 2;
+    }
+    c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  // Illustrated warm fallback portrait — Cat ("Kopi")
+  function drawSampleCat(c, x, y, w, h) {
+    c.save();
+    roundRectPath(c, x, y, w, h, 8);
+    c.clip();
+    const bg = c.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, '#DCE8DB');
+    bg.addColorStop(1, '#BED1BE');
+    c.fillStyle = bg;
+    c.fillRect(x, y, w, h);
+
+    // Sun disc + subtle leaf silhouettes
+    const cx = x + w / 2, cy = y + h * 0.56;
+    c.fillStyle = 'rgba(248, 240, 224, 0.72)';
+    c.beginPath(); c.arc(cx, y + h * 0.42, 118, 0, Math.PI * 2); c.fill();
+
+    c.fillStyle = 'rgba(30, 63, 53, 0.14)';
+    [[-135, 38, -0.5], [135, 22, 0.55], [-108, -70, -0.9], [116, -65, 0.85]].forEach(([dx, dy, ang]) => {
+      c.save();
+      c.translate(cx + dx, cy + dy);
+      c.rotate(ang);
+      c.beginPath();
+      c.ellipse(0, 0, 56, 20, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    });
+
+    // Body bust
+    c.fillStyle = '#C97B4B';
+    c.beginPath();
+    c.ellipse(cx, y + h + 16, 118, 128, 0, 0, Math.PI * 2);
+    c.fill();
+    // Cream chest
+    c.fillStyle = '#F7EFE0';
+    c.beginPath();
+    c.ellipse(cx, y + h - 8, 60, 82, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Collar + brass bell
+    c.strokeStyle = '#1E3F35';
+    c.lineWidth = 14;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.arc(cx, y + h - 102, 72, 0.42, Math.PI - 0.42);
+    c.stroke();
+    c.fillStyle = '#C99B49';
+    c.beginPath(); c.arc(cx, y + h - 30, 12, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#1E3F35';
+    c.beginPath(); c.arc(cx, y + h - 27, 3, 0, Math.PI * 2); c.fill();
+
+    // Ears
+    const hy = y + h * 0.45;
+    [[-1], [1]].forEach(([dir]) => {
+      c.fillStyle = '#C97B4B';
+      c.beginPath();
+      c.moveTo(cx + dir * 24, hy - 58);
+      c.lineTo(cx + dir * 82, hy - 108);
+      c.lineTo(cx + dir * 80, hy - 18);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = '#E6B9AA';
+      c.beginPath();
+      c.moveTo(cx + dir * 36, hy - 54);
+      c.lineTo(cx + dir * 70, hy - 90);
+      c.lineTo(cx + dir * 68, hy - 28);
+      c.closePath();
+      c.fill();
+    });
+
+    // Head
+    c.fillStyle = '#CF814F';
+    c.beginPath();
+    c.ellipse(cx, hy, 88, 76, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Tabby forehead stripes
+    c.fillStyle = '#9E542B';
+    [-20, 0, 20].forEach((ox, i) => {
+      c.beginPath();
+      roundRectPath(c, cx + ox - 5, hy - 66 + (i === 1 ? -4 : 2), 10, 28, 5);
+      c.fill();
+    });
+
+    // Cream muzzle
+    c.fillStyle = '#F7EFE0';
+    c.beginPath();
+    c.ellipse(cx, hy + 24, 48, 36, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Eyes
+    [-34, 34].forEach(ox => {
+      c.fillStyle = '#2B221B';
+      c.beginPath(); c.ellipse(cx + ox, hy - 4, 15, 17, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#C99642';
+      c.beginPath(); c.ellipse(cx + ox, hy - 4, 13, 15, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#1E1915';
+      c.beginPath(); c.ellipse(cx + ox, hy - 4, 8, 11, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#FFFDF8';
+      c.beginPath(); c.arc(cx + ox - 4, hy - 9, 4.2, 0, Math.PI * 2); c.fill();
+    });
+
+    // Nose + mouth
+    c.fillStyle = '#B85A3A';
+    c.beginPath();
+    c.moveTo(cx - 10, hy + 14);
+    c.lineTo(cx + 10, hy + 14);
+    c.lineTo(cx, hy + 25);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#6B4230';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(cx, hy + 25); c.quadraticCurveTo(cx - 10, hy + 36, cx - 22, hy + 30);
+    c.moveTo(cx, hy + 25); c.quadraticCurveTo(cx + 10, hy + 36, cx + 22, hy + 30);
+    c.stroke();
+
+    // Whiskers
+    c.strokeStyle = 'rgba(255,252,244,0.85)';
+    c.lineWidth = 2.4;
+    [-1, 1].forEach(dir => {
+      [14, 24, 34].forEach((oy, i) => {
+        c.beginPath();
+        c.moveTo(cx + dir * 32, hy + oy);
+        c.lineTo(cx + dir * 82, hy + oy + (i - 1) * 9);
+        c.stroke();
+      });
+    });
+
+    c.restore();
+  }
+
+  // Illustrated warm fallback portrait — Kampung Dog ("Milo")
+  function drawSampleDog(c, x, y, w, h) {
+    c.save();
+    roundRectPath(c, x, y, w, h, 8);
+    c.clip();
+    const bg = c.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, '#F0E1D0');
+    bg.addColorStop(1, '#E0C7AD');
+    c.fillStyle = bg;
+    c.fillRect(x, y, w, h);
+
+    const cx = x + w / 2, hy = y + h * 0.44;
+    c.fillStyle = 'rgba(255, 250, 240, 0.7)';
+    c.beginPath(); c.arc(cx, y + h * 0.42, 118, 0, Math.PI * 2); c.fill();
+
+    // Botanical dots
+    c.fillStyle = 'rgba(184, 90, 58, 0.14)';
+    [[-122, -45, 42, 16, -0.7], [122, -30, 44, 16, 0.7], [-115, 55, 50, 18, -0.4], [116, 55, 46, 17, 0.4]].forEach(([dx, dy, rx, ry, a]) => {
+      c.save(); c.translate(cx + dx, hy + dy); c.rotate(a);
+      c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); c.fill(); c.restore();
+    });
+
+    // Body
+    c.fillStyle = '#C9955F';
+    c.beginPath(); c.ellipse(cx, y + h + 16, 126, 130, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#F7EFE1';
+    c.beginPath(); c.ellipse(cx, y + h - 8, 56, 78, 0, 0, Math.PI * 2); c.fill();
+
+    // Shelter Bandana
+    c.fillStyle = '#1E3F35';
+    c.beginPath();
+    c.moveTo(cx - 88, y + h - 78);
+    c.quadraticCurveTo(cx, y + h - 42, cx + 88, y + h - 78);
+    c.lineTo(cx, y + h - 4);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = 'rgba(246,239,226,0.45)';
+    c.setLineDash([6, 6]);
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(cx - 60, y + h - 62);
+    c.lineTo(cx, y + h - 22);
+    c.lineTo(cx + 60, y + h - 62);
+    c.stroke();
+    c.setLineDash([]);
+
+    // Floppy ears
+    [-1, 1].forEach(dir => {
+      c.save();
+      c.translate(cx + dir * 72, hy - 34);
+      c.rotate(dir * 0.46);
+      c.fillStyle = '#9E6A3E';
+      c.beginPath(); c.ellipse(0, 32, 30, 56, 0, 0, Math.PI * 2); c.fill();
+      c.restore();
+    });
+
+    // Head
+    c.fillStyle = '#CC9861';
+    c.beginPath(); c.ellipse(cx, hy, 82, 76, 0, 0, Math.PI * 2); c.fill();
+
+    // Cream eyebrow patches
+    c.fillStyle = '#F4E5CE';
+    c.beginPath(); c.ellipse(cx - 32, hy - 30, 14, 8, -0.3, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(cx + 32, hy - 30, 14, 8, 0.3, 0, Math.PI * 2); c.fill();
+
+    // Snout
+    c.fillStyle = '#F6EBDA';
+    c.beginPath(); c.ellipse(cx, hy + 26, 44, 34, 0, 0, Math.PI * 2); c.fill();
+
+    // Eyes
+    [-31, 31].forEach(ox => {
+      c.fillStyle = '#2B2018';
+      c.beginPath(); c.arc(cx + ox, hy - 6, 13.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#FFFDF8';
+      c.beginPath(); c.arc(cx + ox - 4, hy - 11, 4.2, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(cx + ox + 4, hy - 1, 2, 0, Math.PI * 2); c.fill();
+    });
+
+    // Nose & gentle grin
+    c.fillStyle = '#2B211A';
+    c.beginPath(); c.ellipse(cx, hy + 15, 16, 11, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.35)';
+    c.beginPath(); c.ellipse(cx - 5, hy + 11, 5, 2.5, -0.2, 0, Math.PI * 2); c.fill();
+
+    c.strokeStyle = '#4A3728';
+    c.lineWidth = 3.2;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(cx, hy + 26); c.lineTo(cx, hy + 34);
+    c.moveTo(cx, hy + 34); c.quadraticCurveTo(cx - 14, hy + 44, cx - 22, hy + 33);
+    c.moveTo(cx, hy + 34); c.quadraticCurveTo(cx + 14, hy + 44, cx + 22, hy + 33);
+    c.stroke();
+
+    c.restore();
+  }
+
+  function drawCornerRosette(c, cx, cy, col) {
+    c.save();
+    c.translate(cx, cy);
+    c.fillStyle = PAL.paper;
+    c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = col;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(0, -10); c.lineTo(10, 0); c.lineTo(0, 10); c.lineTo(-10, 0);
+    c.closePath();
+    c.stroke();
+    c.fillStyle = col;
+    c.beginPath(); c.arc(0, 0, 3.2, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  function drawFlowerMark(c, cx, cy, r, col) {
+    c.save();
+    c.translate(cx, cy);
+    c.fillStyle = col;
+    for (let i = 0; i < 5; i++) {
+      c.save();
+      c.rotate((i * Math.PI * 2) / 5 - Math.PI / 2);
+      c.beginPath();
+      c.ellipse(0, -r * 0.56, r * 0.28, r * 0.48, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+    c.fillStyle = PAL.gold;
+    c.beginPath(); c.arc(0, 0, r * 0.28, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  function drawPhotoCorners(c, x, y, w, h, col) {
+    const s = 18;
+    c.fillStyle = col;
+    [[x, y, 1, 1], [x + w, y, -1, 1]].forEach(([px, py, dx, dy]) => {
+      c.beginPath();
+      c.moveTo(px - dx * 2, py - dy * 2);
+      c.lineTo(px + dx * s, py - dy * 2);
+      c.lineTo(px - dx * 2, py + dy * s);
+      c.closePath();
+      c.fill();
+    });
+  }
+
+  function render() {
+    const isHD = state.mode === 'hd';
+    const stObj = STATES.find(s => s.code === state.stateCode) || STATES[0];
+    const tierObj = TIERS[state.tier];
+    const careRM = tierObj.amount * 0.90;
+    const platRM = tierObj.amount * 0.08;
+    const feeRM  = tierObj.amount * 0.02;
+
+    // 1. Paper base + subtle grain
+    ctx.fillStyle = PAL.paper;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = grainPattern;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Heritage Frame (upgraded antique gold trim in Unlocked HD)
+    ctx.save();
+    if (isHD) {
+      const fg = ctx.createLinearGradient(0, 0, W, H);
+      fg.addColorStop(0, '#9E7531');
+      fg.addColorStop(0.5, '#D7B26A');
+      fg.addColorStop(1, '#9E7531');
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(36, 36, W - 72, H - 72);
+      ctx.strokeStyle = PAL.ink;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(48, 48, W - 96, H - 96);
+    } else {
+      ctx.strokeStyle = PAL.ink;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(38, 38, W - 76, H - 76);
+      ctx.strokeStyle = 'rgba(182, 139, 70, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 5]);
+      ctx.strokeRect(48, 48, W - 96, H - 96);
+      ctx.setLineDash([]);
+    }
+    const rCol = isHD ? PAL.gold : PAL.ink;
+    drawCornerRosette(ctx, 48, 48, rCol);
+    drawCornerRosette(ctx, W - 48, 48, rCol);
+    drawCornerRosette(ctx, 48, H - 48, rCol);
+    drawCornerRosette(ctx, W - 48, H - 48, rCol);
+    ctx.restore();
+
+    // 3. Header
+    ctx.fillStyle = PAL.muted;
+    ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    drawSpacedText(ctx, 'PETFINDER.MY · AI FUR GOOD', 78, 86, 2.2, 'left');
+    drawSpacedText(ctx, `MY-${stObj.code}-2026-${state.twinId.replace(/[^A-Z0-9]/gi, '').slice(-4) || '0418'}`, W - 78, 86, 1.8, 'right');
+
+    ctx.fillStyle = PAL.ink;
+    ctx.textAlign = 'center';
+    ctx.font = '700 58px Georgia, "Times New Roman", serif';
+    ctx.fillText('PawSpark', W / 2, 140);
+
+    // Subtle flanking stars
+    ctx.fillStyle = PAL.gold;
+    [W / 2 - 178, W / 2 + 178].forEach(sx => {
+      ctx.beginPath();
+      ctx.moveTo(sx, 114); ctx.lineTo(sx + 4, 122); ctx.lineTo(sx + 12, 126);
+      ctx.lineTo(sx + 4, 130); ctx.lineTo(sx, 138); ctx.lineTo(sx - 4, 130);
+      ctx.lineTo(sx - 12, 126); ctx.lineTo(sx - 4, 122);
+      ctx.closePath(); ctx.fill();
+    });
+
+    ctx.fillStyle = PAL.accent;
+    ctx.font = 'italic 19px Georgia, "Times New Roman", serif';
+    ctx.fillText('Rescue Twin Collectible  ·  Certificate of Kindness', W / 2, 169);
+
+    ctx.strokeStyle = PAL.line;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(78, 192); ctx.lineTo(W / 2 - 36, 192);
+    ctx.moveTo(W / 2 + 36, 192); ctx.lineTo(W - 78, 192);
+    ctx.stroke();
+    drawFlowerMark(ctx, W / 2, 192, 13, PAL.accent);
+
+    // 4. Dual Archival Photo Mounts
+    const drawMount = (x, y, w, h, title, sub, badgeText, badgeBg, imgObj, isCat) => {
+      ctx.save();
+      ctx.shadowColor = 'rgba(30, 63, 53, 0.12)';
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 9;
+      ctx.fillStyle = PAL.card;
+      roundRectPath(ctx, x, y, w, h, 8);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = '#DDD1BC';
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, x, y, w, h, 8);
+      ctx.stroke();
+
+      const px = x + 20, py = y + 20, pw = w - 40, ph = 332;
+      if (imgObj) {
+        ctx.save();
+        roundRectPath(ctx, px, py, pw, ph, 6);
+        ctx.clip();
+        drawImageCover(ctx, imgObj, px, py, pw, ph);
+        ctx.restore();
+      } else if (isCat) {
+        drawSampleCat(ctx, px, py, pw, ph);
+      } else {
+        drawSampleDog(ctx, px, py, pw, ph);
+      }
+
+      // Soft inner photo frame hairline
+      ctx.strokeStyle = 'rgba(30, 63, 53, 0.14)';
+      ctx.lineWidth = 1;
+      roundRectPath(ctx, px, py, pw, ph, 6);
+      ctx.stroke();
+      drawPhotoCorners(ctx, px, py, pw, ph, isHD ? PAL.gold : PAL.ink);
+
+      if (!isCat) {
+        // Hard-to-adopt tag on rescue twin photo
+        ctx.fillStyle = 'rgba(184, 90, 58, 0.94)';
+        roundRectPath(ctx, px + 12, py + 12, 148, 28, 14);
+        ctx.fill();
+        ctx.fillStyle = '#FFFDF8';
+        ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        drawSpacedText(ctx, 'HARD TO ADOPT', px + 86, py + 30, 1.0, 'center');
+      }
+
+      // Caption strip
+      ctx.textAlign = 'left';
+      ctx.fillStyle = PAL.ink;
+      ctx.font = '700 28px Georgia, "Times New Roman", serif';
+      const displayTitle = title.trim() || (isCat ? 'Your Pet' : 'Rescue Twin');
+      ctx.fillText(displayTitle.length > 14 ? displayTitle.slice(0, 13) + '…' : displayTitle, px + 2, py + ph + 44);
+
+      ctx.fillStyle = PAL.muted;
+      ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(sub, px + 2, py + ph + 70);
+
+      // Right caption chip
+      ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      const bw = ctx.measureText(badgeText).width + 24;
+      ctx.fillStyle = badgeBg;
+      roundRectPath(ctx, px + pw - bw, py + ph + 24, bw, 24, 12);
+      ctx.fill();
+      ctx.fillStyle = badgeBg === PAL.sage ? PAL.ink : '#FFFDF8';
+      ctx.textAlign = 'center';
+      ctx.fillText(badgeText, px + pw - bw / 2, py + ph + 40);
+    };
+
+    drawMount(
+      76, 214, 442, 448,
+      state.petName, 'Companion · On-Device Match', 'YOUR PET', PAL.sage,
+      state.petImg, true
+    );
+    drawMount(
+      562, 214, 442, 448,
+      state.twinName, `Rescue Twin · #${state.twinId || 'MY-4821'}`, 'TWIN', PAL.accent,
+      state.twinImg, false
+    );
+
+    // Center Twin Bridge Medallion
+    ctx.save();
+    ctx.shadowColor = 'rgba(30, 63, 53, 0.16)';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = PAL.card;
+    ctx.beginPath(); ctx.arc(W / 2, 400, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = PAL.gold;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(W / 2, 400, 34, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(30, 63, 53, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(W / 2, 400, 27, 0, Math.PI * 2); ctx.stroke();
+    // Heart icon
+    ctx.fillStyle = PAL.accent;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 412);
+    ctx.bezierCurveTo(W / 2 - 18, 400, W / 2 - 18, 385, W / 2 - 8, 385);
+    ctx.bezierCurveTo(W / 2 - 3, 385, W / 2, 389, W / 2, 392);
+    ctx.bezierCurveTo(W / 2, 389, W / 2 + 3, 385, W / 2 + 8, 385);
+    ctx.bezierCurveTo(W / 2 + 18, 385, W / 2 + 18, 400, W / 2, 412);
+    ctx.fill();
+
+    // 5. Pawpularity Seal + Top 3 Traits + Malaysia State Tag
+    ctx.fillStyle = 'rgba(239, 230, 213, 0.65)';
+    roundRectPath(ctx, 76, 686, 928, 152, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#DDD0BA';
+    ctx.lineWidth = 1.2;
+    roundRectPath(ctx, 76, 686, 928, 152, 12);
+    ctx.stroke();
+
+    // Score medallion
+    const scx = 168, scy = 752;
+    ctx.fillStyle = PAL.card;
+    ctx.beginPath(); ctx.arc(scx, scy, 50, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#E4DAC8';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(scx, scy, 44, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    const endAngle = -Math.PI / 2 + (Math.max(0, Math.min(100, state.score)) / 100) * Math.PI * 2;
+    if (state.score > 0) {
+      ctx.beginPath(); ctx.arc(scx, scy, 44, -Math.PI / 2, endAngle); ctx.stroke();
+    }
+    ctx.fillStyle = PAL.ink;
+    ctx.textAlign = 'center';
+    ctx.font = '700 36px Georgia, "Times New Roman", serif';
+    ctx.fillText(String(state.score), scx, scy + 9);
+    ctx.fillStyle = PAL.muted;
+    ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText('/100', scx, scy + 27);
+    ctx.fillStyle = PAL.ink;
+    ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    drawSpacedText(ctx, 'PAWPULARITY', scx, 822, 1.4, 'center');
+
+    // Divider
+    ctx.strokeStyle = PAL.line;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(260, 710); ctx.lineTo(260, 814); ctx.stroke();
+
+    // Trait pills
+    ctx.fillStyle = PAL.muted;
+    ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    drawSpacedText(ctx, 'TOP 3 PHOTO TRAITS  ·  CLIENT-SIDE ONNX', 286, 718, 1.5, 'left');
+
+    let tx = 286;
+    const ty = 733;
+    const chosenTraits = state.traits.slice(0, 3).map(id => TRAITS.find(t => t.id === id)).filter(Boolean);
+    ctx.font = '600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    chosenTraits.forEach(tr => {
+      const tw = ctx.measureText(tr.label).width + 44;
+      ctx.fillStyle = PAL.sage;
+      roundRectPath(ctx, tx, ty, tw, 36, 18);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(30, 63, 53, 0.35)';
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, tx, ty, tw, 36, 18);
+      ctx.stroke();
+      ctx.fillStyle = PAL.accent;
+      ctx.beginPath(); ctx.arc(tx + 17, ty + 18, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = PAL.ink;
+      ctx.textAlign = 'left';
+      ctx.fillText(tr.label, tx + 29, ty + 23);
+      tx += tw + 12;
+    });
+
+    // Malaysia State Tag row
+    const stateLabel = `${stObj.name.toUpperCase()} · MY`;
+    ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    const sw = ctx.measureText(stateLabel).width + 52;
+    ctx.fillStyle = PAL.ink;
+    roundRectPath(ctx, 286, 785, sw, 32, 6);
+    ctx.fill();
+    // Minimal map-pin dot
+    ctx.fillStyle = PAL.gold;
+    ctx.beginPath(); ctx.arc(305, 799, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(300, 801); ctx.lineTo(310, 801); ctx.lineTo(305, 809); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFFDF8';
+    ctx.textAlign = 'left';
+    drawSpacedText(ctx, stateLabel, 320, 805, 1.1, 'left');
+
+    ctx.fillStyle = PAL.muted;
+    ctx.font = '500 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(`Matching focus: ${stObj.region}`, 286 + sw + 16, 806);
+
+    // 6. Itemized Care Impact Ticket Box
+    const bx = 76, by = 860, bw = 928, bh = 226;
+    ctx.fillStyle = PAL.card;
+    roundRectPath(ctx, bx, by, bw, bh, 12);
+    ctx.fill();
+    ctx.strokeStyle = PAL.line;
+    ctx.lineWidth = 1.6;
+    roundRectPath(ctx, bx, by, bw, bh, 12);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(182, 139, 70, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([5, 5]);
+    roundRectPath(ctx, bx + 11, by + 11, bw - 22, bh - 22, 8);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Ticket side notches
+    [bx, bx + bw].forEach(nx => {
+      ctx.fillStyle = PAL.paper;
+      ctx.beginPath(); ctx.arc(nx, by + bh / 2, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = PAL.line;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      if (nx === bx) ctx.arc(nx, by + bh / 2, 12, -Math.PI / 2, Math.PI / 2);
+      else ctx.arc(nx, by + bh / 2, 12, Math.PI / 2, -Math.PI / 2);
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = PAL.accent;
+    ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    drawSpacedText(ctx, 'ITEMIZED CARE IMPACT CONTRIBUTION', bx + 42, by + 44, 1.6, 'left');
+
+    ctx.fillStyle = PAL.ink;
+    ctx.textAlign = 'left';
+    ctx.font = '700 35px Georgia, "Times New Roman", serif';
+    ctx.fillText(tierObj.title, bx + 42, by + 88);
+
+    ctx.fillStyle = PAL.body;
+    ctx.font = '400 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    wrapText(ctx, tierObj.desc, bx + 42, by + 124, 590, 27, 2);
+
+    ctx.fillStyle = PAL.muted;
+    ctx.font = 'italic 15.5px Georgia, "Times New Roman", serif';
+    const dStr = new Date().toLocaleDateString('en-MY', { day: '2-digit', month: 'short', year: 'numeric' });
+    ctx.fillText(`Issued for ${state.petName || 'Your Pet'} & Twin ${state.twinName || 'Rescue'}  ·  ${dStr}`, bx + 42, by + 190);
+
+    // Rotated Malaysian ink stamp
+    ctx.save();
+    ctx.translate(868, by + bh / 2);
+    ctx.rotate(-0.12);
+    const stampCol = isHD ? PAL.accent : '#7A7268';
+    ctx.strokeStyle = stampCol;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.arc(0, 0, 64, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = stampCol;
+    ctx.textAlign = 'center';
+    ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    drawSpacedText(ctx, isHD ? 'VERIFIED IMPACT' : 'PREVIEW STAMP', 0, -28, 1.1, 'center');
+
+    ctx.font = '700 30px Georgia, "Times New Roman", serif';
+    ctx.fillText(tierObj.stampMid, 0, 6);
+
+    ctx.strokeStyle = stampCol;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-42, 16); ctx.lineTo(42, 16); ctx.stroke();
+
+    ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    drawSpacedText(ctx, isHD ? tierObj.stampSub : 'LOCKED DRAFT', 0, 34, 1.0, 'center');
+    ctx.restore();
+
+    // 7. Transparent 90 / 8 / 2 Proceeds Split Footer
+    ctx.fillStyle = PAL.ink;
+    ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    drawSpacedText(ctx, 'TRANSPARENT PROCEEDS SPLIT', 76, 1130, 1.6, 'left');
+
+    ctx.fillStyle = PAL.muted;
+    ctx.textAlign = 'right';
+    ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(`${fmtRM(tierObj.amount)} total  ·  target net allocation`, W - 76, 1130);
+
+    // Stacked bar
+    const barX = 76, barY = 1144, barW = 928, barH = 24;
+    ctx.save();
+    roundRectPath(ctx, barX, barY, barW, barH, 12);
+    ctx.clip();
+    const w90 = barW * 0.90, w8 = barW * 0.08, w2 = barW * 0.02;
+    ctx.fillStyle = PAL.ink;    ctx.fillRect(barX, barY, w90, barH);
+    ctx.fillStyle = PAL.gold;   ctx.fillRect(barX + w90, barY, w8, barH);
+    ctx.fillStyle = PAL.accent; ctx.fillRect(barX + w90 + w8, barY, w2 + 2, barH);
+    // Crisp dividers
+    ctx.fillStyle = PAL.paper;
+    ctx.fillRect(barX + w90 - 1, barY, 2.5, barH);
+    ctx.fillRect(barX + w90 + w8 - 1, barY, 2.5, barH);
+    ctx.restore();
+
+    // 3 Split columns
+    const cols = [
+      { x: 76,  col: PAL.ink,    head: `90% · ${fmtRM(careRM)}`, sub: 'Shelter Care — meals, vet & TNR' },
+      { x: 468, col: PAL.gold,   head: `8% · ${fmtRM(platRM)}`,  sub: 'Platform & matching audits' },
+      { x: 760, col: PAL.accent, head: `2% · ${fmtRM(feeRM)}`,   sub: `Payment est. (${tierObj.railNote})` }
+    ];
+    cols.forEach(item => {
+      ctx.fillStyle = item.col;
+      roundRectPath(ctx, item.x, 1190, 12, 12, 3);
+      ctx.fill();
+      ctx.fillStyle = PAL.ink;
+      ctx.textAlign = 'left';
+      ctx.font = '700 18px Georgia, "Times New Roman", serif';
+      ctx.fillText(item.head, item.x + 20, 1202);
+      ctx.fillStyle = PAL.muted;
+      ctx.font = '500 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(item.sub, item.x + 20, 1223);
+    });
+
+    // Bottom legal / footer strip
+    ctx.strokeStyle = PAL.line;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(76, 1248); ctx.lineTo(W - 76, 1248); ctx.stroke();
+
+    ctx.fillStyle = PAL.muted;
+    ctx.font = '500 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('pawspark.my  ·  Zero-server on-device AI (photos never leave your browser)', 76, 1276);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = isHD ? PAL.gold : PAL.accent;
+    ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(isHD ? 'COLLECTIBLE HD EDITION' : 'PREVIEW · SUPPORT RM 10–50 TO UNLOCK', W - 76, 1276);
+
+    // 8. Watermark Overlay (Free Preview Mode)
+    if (!isHD) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(50, 50, W - 100, H - 100);
+      ctx.clip();
+      ctx.translate(W / 2, H / 2);
+      ctx.rotate(-0.46);
+      ctx.fillStyle = 'rgba(30, 63, 53, 0.11)';
+      ctx.font = '700 32px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      for (let ry = -820; ry <= 820; ry += 190) {
+        for (let rx = -760; rx <= 760; rx += 560) {
+          ctx.fillText('PAWSPARK PREVIEW  ·  UNLOCK HD', rx + (Math.abs(ry) % 380 === 0 ? 180 : 0), ry);
+        }
+      }
+      ctx.restore();
+
+      // Clean top-center status ribbon clear of title
+      ctx.fillStyle = PAL.ink;
+      roundRectPath(ctx, W / 2 - 150, 33, 300, 30, 15);
+      ctx.fill();
+      ctx.fillStyle = '#FFFDF8';
+      ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      drawSpacedText(ctx, 'FREE PREVIEW · WATERMARKED', W / 2, 52, 1.3, 'center');
+    }
+  }
+
+  // ---- Wire up controls ----
+  const stateSelect = document.getElementById('stateSelect');
+  STATES.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.code;
+    opt.textContent = `${s.name} (${s.code})`;
+    stateSelect.appendChild(opt);
+  });
+  stateSelect.value = state.stateCode;
+
+  const traitGrid = document.getElementById('traitGrid');
+  const traitHint = document.getElementById('traitHint');
+  function syncTraitUI() {
+    traitGrid.innerHTML = '';
+    TRAITS.forEach(t => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'trait-chip' + (state.traits.includes(t.id) ? ' active' : '');
+      btn.textContent = t.label;
+      btn.title = `PetFinder column: ${t.col}`;
+      btn.onclick = () => {
+        if (state.traits.includes(t.id)) {
+          if (state.traits.length === 1) return;
+          state.traits = state.traits.filter(x => x !== t.id);
+        } else {
+          if (state.traits.length >= 3) state.traits.shift();
+          state.traits.push(t.id);
+        }
+        syncTraitUI();
+        render();
+      };
+      traitGrid.appendChild(btn);
+    });
+    traitHint.textContent = `${state.traits.length} / 3 selected`;
+  }
+
+  function bindUpload(inputId, targetKey) {
+    document.getElementById(inputId).addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => { state[targetKey] = img; render(); };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  bindUpload('petPhotoInput', 'petImg');
+  bindUpload('twinPhotoInput', 'twinImg');
+
+  document.getElementById('petName').addEventListener('input', e => { state.petName = e.target.value; render(); });
+  document.getElementById('twinName').addEventListener('input', e => { state.twinName = e.target.value; render(); });
+  document.getElementById('twinId').addEventListener('input', e => { state.twinId = e.target.value.toUpperCase(); render(); });
+  stateSelect.addEventListener('change', e => { state.stateCode = e.target.value; render(); });
+
+  const scoreSlider = document.getElementById('scoreSlider');
+  const scoreVal = document.getElementById('scoreVal');
+  scoreSlider.addEventListener('input', e => {
+    state.score = Number(e.target.value);
+    scoreVal.textContent = e.target.value;
+    render();
+  });
+
+  document.querySelectorAll('#tierBtns .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#tierBtns .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.tier = Number(btn.dataset.tier);
+      render();
+    });
+  });
+
+  const modeBadge = document.getElementById('modeBadge');
+  document.querySelectorAll('#modeBtns .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#modeBtns .seg-btn').forEach(b => b.classList.remove('active', 'accent'));
+      btn.classList.add('active');
+      if (btn.dataset.mode === 'preview') btn.classList.add('accent');
+      state.mode = btn.dataset.mode;
+      modeBadge.textContent = state.mode === 'hd' ? 'Unlocked HD · Foil Frame' : 'Free Preview · Watermarked';
+      render();
+    });
+  });
+  document.querySelector('#modeBtns .seg-btn[data-mode="preview"]').classList.add('accent');
+
+  document.getElementById('downloadBtn').addEventListener('click', () => {
+    const slug = (state.petName || 'pet').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const a = document.createElement('a');
+    a.download = `pawspark-${slug}-rm${state.tier}-${state.mode}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    state.petImg = null;
+    state.twinImg = null;
+    document.getElementById('petPhotoInput').value = '';
+    document.getElementById('twinPhotoInput').value = '';
+    render();
+  });
+
+  syncTraitUI();
+  render();
+})();
+</script>
+</body>
+</html>
