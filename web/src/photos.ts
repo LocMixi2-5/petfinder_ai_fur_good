@@ -1,5 +1,5 @@
 import type { InferenceSession } from 'onnxruntime-web'
-import { vision, clamp } from './core/contract'
+import { artifactUrl, vision, clamp } from './core/contract'
 import { postprocess, preprocess, mockVision, type Analysis } from './core/vision'
 import { dHash } from './core/shield'
 import { petImage, type Pet } from './core/twins'
@@ -10,6 +10,7 @@ export interface Photo extends Analysis {
   engine: string
   hash: string
   ms: number
+  runMs?: number
 }
 
 function readPixels(image: HTMLImageElement, w: number, h: number) {
@@ -30,7 +31,7 @@ function fingerprint(image: HTMLImageElement) {
 }
 
 async function getModel() {
-  const r = await fetch('/models/vision_int8.onnx')
+  const r = await fetch(artifactUrl(vision.artifact_path))
   if (r.status === 204 || r.status === 404 || r.headers.get('content-type')?.includes('text/html')) return null
   if (!r.ok) throw new Error('Model unavailable')
   const file = new Uint8Array(await r.arrayBuffer())
@@ -40,7 +41,7 @@ async function getModel() {
 
 let weights: ReturnType<typeof getModel> | undefined
 let session: InferenceSession | undefined
-let provider = 'gpu' in navigator ? 'webgpu' : 'wasm'
+let provider = 'gpu' in navigator && navigator.gpu ? 'webgpu' : 'wasm'
 let queue = Promise.resolve()
 
 async function infer(rgba: Uint8ClampedArray) {
@@ -51,14 +52,16 @@ async function infer(rgba: Uint8ClampedArray) {
   const tensor = new ort.Tensor('float32', preprocess(rgba), vision.input.shape)
   async function run() {
     session ??= await ort.InferenceSession.create(file!, { executionProviders: [provider] })
+    const start = performance.now()
     const result = await session.run({ [vision.input.name]: tensor })
+    const runMs = performance.now() - start
     const arrays: Record<string, Float32Array> = {}
     for (const [name, spec] of Object.entries(vision.outputs)) {
       const t = result[name]
       if (t?.type !== spec.dtype || t.dims.join() !== spec.shape.join()) throw new Error('Model shape mismatch')
       arrays[name] = t.data as Float32Array
     }
-    return { ...postprocess(arrays), engine: provider === 'wasm' ? 'WASM' : 'WebGPU' }
+    return { ...postprocess(arrays), runMs, engine: provider === 'wasm' ? 'WASM' : 'WebGPU' }
   }
   try { return await run() } catch (e) {
     if (provider === 'wasm') throw e
@@ -104,8 +107,8 @@ export async function loadCatalog(useDemo: boolean) {
         !index.subarray(p.emb_index * dim, (p.emb_index + 1) * dim).some(v => v !== 0))) {
     throw new Error('Invalid twin catalog')
   }
-  // A new ONNX model and the bundled synthetic index live in different vector
-  // spaces. Re-embed the demo portraits once, until a matching index ships.
+  // Keep fallback descriptors and trained embeddings in separate vector spaces.
+  // Re-embed the local portraits only if the index and active model disagree.
   const digest = await crypto.subtle.digest('SHA-256', buffer)
   const hash = Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('')
   if ((hash === demo.sha256) !== useDemo) {

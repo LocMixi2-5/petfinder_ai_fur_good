@@ -73,10 +73,11 @@ function App() {
     </main>
     {modal && <Modal title={modal === 'impact' ? 'Demo impact' : 'How PawSpark works'} close={() => setModal('')}>
       {modal === 'impact' ? <Impact/> : <div className="stack">
-        <h3>Make a PawCard</h3><p>Upload a JPG, PNG or WebP up to 15 MB. Local analysis suggests a crop, checks 12 photo features and estimates Pawpularity. The demo model uses simple image statistics.</p>
-        <h3>Meet a rescue twin</h3><p>Matches consider appearance, adoption delay risk and remaining care needs. Change the suggested twin or filter by state.</p>
-        <h3>Try a sponsorship</h3><p>Simulate a pledge from RM 10 to download your HD card. The demo uses synthetic profiles, model fixtures and simulated payments. No money changes hands.</p>
-        <h3>For rescuers</h3><p>Test listing edits in the widget or compare photo hashes in Fraud Shield. Only the shield sends photo fingerprints. Pledges include behavioral counters.</p>
+        <h3>Make a PawCard</h3><p>Choose a JPG, PNG or WebP up to 15 MB. Your photo stays on your device. A trained ONNX model runs in your browser using WebGPU or WASM to estimate Pawpularity, check 12 photo traits and suggest a crop. A demo label appears if the model can’t run.</p>
+        <h3>Meet a rescue twin</h3><p>Your browser compares your pet’s photo with a local index of portraits. Matches also consider adoption delay risk and remaining care needs. All demo profiles are fictional.</p>
+        <h3>For rescuers</h3><p>A trained LightGBM model uses photo and listing details to estimate the chance a pet will still need a home after 100 days. The widget calibrates the estimate and explains key factors locally.</p>
+        <h3>Try a sponsorship</h3><p>Simulate a pledge from RM 10 to unlock your HD card. All payments are simulated. No money changes hands.</p>
+        <h3>Fraud Shield</h3><p>The shield previews a trained fraud model in your browser. The Worker checks pledge activity using the same model. Duplicate checks send a photo fingerprint and hashed text snippets.</p>
       </div>}
     </Modal>}
   </>

@@ -6,7 +6,7 @@ import { handle, limit, type Store } from '../worker/src/api'
 import adoptionModel from '../web/public/models/adoption_lgbm.json'
 import fraudModel from '../web/public/models/fraud_lgbm.json'
 import catalog from '../web/public/models/twin_catalog.json'
-import { adoption, api, currency, fraud, twins, vision } from '../web/src/core/contract'
+import { adoption, api, artifactUrl, currency, fraud, twins, vision } from '../web/src/core/contract'
 import { dHash, hamming, decision, scoreFraud, jaccard } from '../web/src/core/shield'
 import { explain, predict, isotonic, type Model } from '../web/src/core/trees'
 import { budget, evaluate, listingFeatures } from '../web/src/core/adoption'
@@ -27,14 +27,26 @@ const telemetry = {
   pointer_events_count: 8, unique_referrals_per_ip_24h: 1, image_dhash_min_hamming: 64,
   desc_duplicate_jaccard: 0, pledge_amount_zscore: 0, is_headless_ua: 0,
 }
+// Use the same burst signals as the Shield's Bot burst switch, with no duplicate photo.
+const botBurst = {
+  ...telemetry, requests_last_60s: 50, requests_last_10m: 210, inter_arrival_cv: .01,
+  session_duration_sec: 1, pointer_events_count: 0, unique_referrals_per_ip_24h: 30,
+  is_headless_ua: 1,
+}
+const borderline = {
+  ...telemetry, inter_arrival_cv: .6, pointer_events_count: 50, unique_referrals_per_ip_24h: 3,
+  image_dhash_min_hamming: 6, desc_duplicate_jaccard: .2,
+}
 const pledge = {
-  pet_id: catalog[0].pet_id, tier_id: 'vax_deworm', amount_myr: 25,
+  pet_id: catalog.find(p => p.unadopted_risk_p4 > .4)!.pet_id, tier_id: 'vax_deworm', amount_myr: 25,
   payment_method: currency.payment_methods_simulated[0], referral_code: 'sample', telemetry,
 }
 const bytes = readFileSync(new URL('../web/public/models/twin_index_int8.bin', import.meta.url))
 
-test('fixtures match contract 1.0.0, including exact input and output fields', () => {
+test('installed artifacts match contract 1.0.0, including exact input and output fields', () => {
   assert.equal(contract.contract_version, '1.0.0')
+  assert.equal(artifactUrl(vision.artifact_path), '/models/vision_fp16.onnx')
+  assert.equal(vision.weight_storage, 'float16_weights_float32_compute')
   assert.deepEqual(adoptionModel.feature_names, adoption.feature_order)
   assert.deepEqual(fraudModel.feature_names, fraud.feature_order)
   assert.deepEqual(Object.keys(telemetry), fraud.feature_order)
@@ -48,7 +60,7 @@ test('fixtures match contract 1.0.0, including exact input and output fields', (
   keys(result, adoption.output_schema)
   keys(result.itemized_care_goal_myr[0], adoption.output_schema.itemized_care_goal_myr[0])
   keys(result.top_risk_factors[0], adoption.output_schema.top_risk_factors[0])
-  assert.equal(result.risk_tier, 'HIGH')
+  assert.equal(result.risk_tier, 'MODERATE')
   assert.equal(result.calibrated_prob_p4, isotonic(result.raw_prob_p4, adoptionModel.calibration))
   assert.ok(result.top_risk_factors[0].action_tip.length > 0)
   for (const pet of catalog) keys(pet, twins.catalog_record_schema)
@@ -90,6 +102,78 @@ test('path-dependent contributions match enumerated two-feature Shapley values a
   assert.equal(result.contributions[1], 0)
 })
 
+test('LightGBM distinguishes default routing from numeric zero for each missing type', () => {
+  for (const [missing_type, expected] of [
+    ['None', [-1, -1]], ['NaN', [3, -1]], ['Zero', [3, 3]],
+  ] as const) {
+    const split = { ...tree, missing_type }
+    const m = { ...model, tree_info: [{ tree_structure: split }] }
+    const margins = [NaN, 0].map(a => predict(m, m.feature_names, { a, b: 1 }).margin)
+    assert.deepEqual(margins, expected, missing_type)
+  }
+})
+
+const listings = [
+  listingFeatures(listing, photo),
+  listingFeatures({ ...listing, Type: 2, Breed1: 266, Age: 2, Health: 1, PhotoAmt: 5, Fee: 80,
+    Vaccinated: 1, Dewormed: 1, description: 'Curious kitten who gets along with other cats.' },
+  { score: 82, flags: { Blur: .03, Eyes: .94, Face: .96 } }),
+  listingFeatures({ ...listing, Age: 110, Breed1: 109, State: 41401, Health: 2, PhotoAmt: 0, description: '' },
+    { score: 15, flags: { Blur: .9, Eyes: .1, Face: .2 } }),
+]
+for (const [name, trained, order, samples] of [
+  ['adoption', adoptionModel, adoption.feature_order, listings],
+  ['fraud', fraudModel, fraud.feature_order, [telemetry, borderline, botBurst]],
+] as const) {
+  test(name + ' trained trees conserve raw margins to 1e-9 across real inputs, NaN and zero', t => {
+    assert.equal(trained.demo, false)
+    assert.ok(trained.tree_info.length > 1)
+    assert.deepEqual(trained.feature_names, order)
+    const filled = (n: number) => Object.fromEntries(order.map(key => [key, n]))
+    const cases = [...samples, filled(0), filled(NaN)]
+    let baseline: number | undefined
+    let maxError = 0
+    const margins = cases.map(features => {
+      const { margin, values, raw, calibrated } = predict(trained, order, features)
+      const explanation = explain(trained, values)
+      baseline ??= explanation.baseline
+      assert.equal(explanation.baseline, baseline)
+      assert.equal(explanation.contributions.length, order.length)
+      assert.ok(explanation.contributions.every(Number.isFinite))
+      const sum = explanation.contributions.reduce((total, value) => total + value, 0)
+      const error = Math.abs(baseline + sum - margin)
+      assert.ok(error <= 1e-9, 'TreeSHAP residual ' + error)
+      maxError = Math.max(maxError, error)
+      assert.equal(raw, 1 / (1 + Math.exp(-margin)))
+      assert.equal(calibrated, isotonic(raw, trained.calibration))
+      return margin
+    })
+    assert.ok(new Set(margins.slice(0, samples.length)).size > 1)
+    // Both installed exports have missing_type=None, which routes NaN as zero.
+    assert.equal(margins.at(-1), margins.at(-2))
+    t.diagnostic(cases.length + ' samples, max absolute residual ' + maxError)
+  })
+
+  test(name + ' trained isotonic curve is monotone at every knot and between knots', () => {
+    const calibration = trained.calibration
+    const { knots_x: xs, knots_y: ys } = calibration
+    assert.ok(xs.length > 1 && ys[0] < ys[ys.length - 1])
+    let previous = isotonic(-1, calibration)
+    assert.equal(previous, ys[0])
+    for (let i = 0; i < xs.length; i++) {
+      const knot = isotonic(xs[i], calibration)
+      assert.ok(Math.abs(knot - ys[i]) <= 1e-12)
+      assert.ok(previous <= knot && knot <= 1)
+      if (i + 1 < xs.length) {
+        previous = isotonic((xs[i] + xs[i + 1]) / 2, calibration)
+        assert.ok(knot <= previous)
+        assert.ok(Math.abs(previous - (ys[i] + ys[i + 1]) / 2) <= 1e-12)
+      }
+    }
+    assert.equal(isotonic(2, calibration), ys.at(-1))
+  })
+}
+
 test('isotonic interpolation handles clipping, knots, plateaus and invalid exports', () => {
   const k = { method: 'isotonic_piecewise_linear', knots_x: [.1,.4,.6,.8], knots_y: [.03,.3,.3,.9] }
   close(isotonic(0,k), .03)
@@ -118,8 +202,8 @@ test('fraud policy edges, including the inclusive 0.70 block', () => {
     ['approved','approved','challenged','challenged','blocked','blocked'])
   assert.throws(() => decision(NaN))
   assert.equal(scoreFraud(telemetry, fraudModel).status, 'approved')
-  assert.equal(scoreFraud({ ...telemetry, image_dhash_min_hamming: 6 }, fraudModel).status, 'challenged')
-  assert.equal(scoreFraud({ ...telemetry, requests_last_60s: 50, requests_last_10m: 100, is_headless_ua: 1 }, fraudModel).status, 'blocked')
+  assert.equal(scoreFraud(borderline, fraudModel).status, 'challenged')
+  assert.equal(scoreFraud(botBurst, fraudModel).status, 'blocked')
 })
 
 test('vision normalizes NCHW RGB, postprocesses 12 flags, clamps, crops and has a repeatable fallback', () => {
@@ -150,10 +234,23 @@ test('INT8 retrieval respects emb_index, cosine sign, need and state', () => {
   const pets = catalog.slice(0,2) as Pet[]
   const ranked = rankTwins(query, index, pets, 'Dog')
   assert.equal(ranked[0].pet_id, pets[1].pet_id)
-  close(ranked[0].rank, .55 + .35 * .51 + .10 * .60)
+  const pet = pets[1]
+  close(ranked[0].rank, .55 + .35 * pet.unadopted_risk_p4 + .10 * (1 - pet.care_raised_myr / pet.care_goal_myr))
   assert.equal(ranked[1].similarity, -1)
   assert.equal(rankTwins(query, index, pets, 'Dog', pets[0].state_id).length, 1)
   assert.throws(() => rankTwins(query, new Int8Array(1), pets, 'Dog'))
+})
+
+test('installed INT8 catalog has one distinct, usable embedding per pet', () => {
+  const index = new Int8Array(bytes)
+  assert.deepEqual(catalog.map(p => p.emb_index).sort((a,b) => a-b), catalog.map((_,i) => i))
+  for (const pet of catalog as Pet[]) {
+    const start = pet.emb_index * twins.embedding_dim
+    const query = Float32Array.from(index.subarray(start, start + twins.embedding_dim), x => x * pet.emb_scale)
+    const matches = rankTwins(query, index, catalog as Pet[], pet.species)
+    close(matches.find(m => m.pet_id === pet.pet_id)!.similarity, 1)
+    assert.equal(matches.filter(m => m.similarity > .999999).length, 1)
+  }
 })
 
 test('archival mounts preserve aspect and follow attention without exceeding image bounds', () => {
@@ -193,6 +290,24 @@ function worker() {
       headers: { 'CF-Connecting-IP': ip, 'X-Inference-Ms': '32' } }), db, time)
   }
 }
+test('Worker applies the trained fraud model, approves legitimate pledges and blocks a bot burst', async () => {
+  assert.equal(fraudModel.demo, false)
+  const request = worker()
+  for (const [sample, expected] of [[telemetry, 'approved'], [botBurst, 'blocked']] as const) {
+    const response = await request(0, { ...pledge, telemetry: sample })
+    assert.equal(response.status, 200)
+    const result = await response.json()
+    const score = predict(fraudModel, fraud.feature_order, sample)
+    assert.equal(result.fraud_score, score.calibrated)
+    assert.notEqual(result.fraud_score, score.raw)
+    assert.equal(result.status, expected)
+    assert.equal(result.receipt.shelter_share_myr, expected === 'approved' ? 22.5 : 0)
+  }
+  const impact = await (await request(2)).json()
+  assert.equal(impact.total_simulated_myr, 25)
+  assert.equal(impact.blocked_bot_attempts, 1)
+})
+
 test('Worker returns contract receipts, deduplicates referrals, counts unique high risk pets and rejects price tampering', async () => {
   const request = worker()
   const response = await (await request(0,pledge)).json()
@@ -205,7 +320,7 @@ test('Worker returns contract receipts, deduplicates referrals, counts unique hi
   for (const change of [{ amount_myr:1 }, { tier_id:'wrong' }, { pet_id:'unknown' }, { payment_method:'live' }, { telemetry:{} }]) {
     assert.equal((await request(0,{ ...pledge, ...change })).status, 400)
   }
-  const blocked = await (await request(0,{ ...pledge, telemetry: { ...telemetry, requests_last_60s: 60, requests_last_10m: 210, is_headless_ua:1 } })).json()
+  const blocked = await (await request(0,{ ...pledge, telemetry: botBurst })).json()
   assert.equal(blocked.status, 'blocked')
   assert.equal(blocked.receipt.shelter_share_myr, 0)
   const impact = await (await request(2)).json()
@@ -240,7 +355,7 @@ test('rate limit isolates IPs and expires on a sliding window', async () => {
 
 test('a challenge does not consume a match or unlock any funds', async () => {
   const request = worker()
-  const challenge = await (await request(0, { ...pledge, telemetry: { ...telemetry, image_dhash_min_hamming: 6 } })).json()
+  const challenge = await (await request(0, { ...pledge, telemetry: borderline })).json()
   assert.equal(challenge.status, 'challenged')
   assert.equal(challenge.receipt.platform_share_myr, 0)
   assert.equal(challenge.sponsor_match_myr, 0)
