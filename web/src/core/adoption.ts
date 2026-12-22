@@ -51,17 +51,36 @@ export function budget(fields: Listing, days: number) {
 }
 
 const actions: Record<string, string> = {
-  Age: 'Describe energy level, temperament and the daily routine that suits this pet.',
-  medical_unmet_count: 'Confirm care history and list which procedures still need sponsorship.',
-  desc_word_count: 'Include personality, home needs and how to arrange a visit.',
-  PhotoAmt: 'Show a clear portrait, a full-body view and a candid moment.',
-  Health: 'Share the care plan and any follow-up appointments with potential adopters.',
+  Type: 'Say whether this pet gets along with cats or dogs.',
+  Age: 'Describe how much play, rest and exercise this pet needs each day.',
+  Breed1: 'Describe the pet’s size and habits. Add the breed only if you know it.',
+  Breed2: 'If you are unsure of the breed mix, say so.',
+  Gender: 'Check that the sex listed for each pet is correct.',
+  Color1: 'Use daylight to show the pet’s true coat colour.',
+  Color2: 'Show the pet’s markings in a clear side photo.',
+  Color3: 'Point out a special marking that helps people recognise this pet.',
+  MaturitySize: 'Tell families how big this pet may grow.',
+  FurLength: 'Tell adopters how often to brush the pet’s coat.',
+  Vaccinated: 'List the vaccines already given and when the next one is due.',
+  Dewormed: 'Add the date of the last worm treatment if you know it.',
+  Sterilized: 'Say whether the pet has been spayed or neutered.',
+  Health: 'List any care the pet needs and when the next vet visit is due.',
+  Quantity: 'Say whether these pets need to stay together.',
   Fee: 'Explain what the adoption fee covers.',
-  Quantity: 'Say whether these pets must stay together.',
-  pawpularity_est: 'Try an eye-level cover photo in soft natural light.',
-  eyes_prob: 'Choose a photo with both eyes clearly visible.',
-  blur_prob: 'Retake the photo in bright light with a steady camera.',
-  VideoAmt: 'Add a short video of everyday behavior.',
+  State: 'Tell people where they can meet the pet and how to book a visit.',
+  VideoAmt: 'Add a short video of the pet playing or resting.',
+  PhotoAmt: 'Show the pet’s face, whole body and a favourite activity.',
+  desc_char_len: 'Start with one short sentence about what makes this pet special.',
+  desc_word_count: 'Describe the pet’s habits, ideal home and how to arrange a visit.',
+  desc_sentiment_score: 'Share a warm, honest story about this pet.',
+  desc_sentiment_magnitude: 'Give an example of how the pet acts around new people.',
+  is_free: 'Say which costs the new family will need to cover.',
+  is_mixed_breed: 'Tell adopters what you know about the pet’s background.',
+  medical_unmet_count: 'List the care already given and what the pet still needs.',
+  pawpularity_est: 'Take the main photo at the pet’s eye level in soft daylight.',
+  eyes_prob: 'Choose a photo that clearly shows the pet’s eyes.',
+  blur_prob: 'Hold the camera steady and take another photo in bright light.',
+  face_prob: 'Use a photo where the pet’s whole face is easy to see.',
 }
 
 export function evaluate(listing: Listing, photo: Diagnostics, trees: Model) {
@@ -73,7 +92,7 @@ export function evaluate(listing: Listing, photo: Diagnostics, trees: Model) {
   const days = Math.round(30 + 90 * calibrated)
   const factors = order.map((feature, i) => ({
     feature, contribution: contributions[i],
-    action_tip: actions[feature] ?? 'Check this listing detail and add context for prospective adopters.',
+    action_tip: actions[feature] ?? 'Add a detail that will help a family decide if this pet suits their home.',
   })).filter(f => Math.abs(f.contribution) > 1e-8)
     .sort((a, b) => b.contribution - a.contribution).slice(0, 3)
   return {

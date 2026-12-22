@@ -54,10 +54,10 @@ export async function checkPhoto(hash: string, description: string) {
   return send<Duplicate>(duplicate.path, { dhash_hex: hash, desc_shingles: await shingles(description) })
 }
 export function simulate(pet_id: string, tier: typeof currency.tiers[number], payment_method: string,
-  ms: number, distance = 64, bot = false) {
+  ms: number, sample = telemetry(tier.amount_myr)) {
   const ref = new URLSearchParams(location.search).get('ref')
   const data: Pledge = { pet_id, tier_id: tier.id, amount_myr: tier.amount_myr, payment_method,
     referral_code: ref && /^[a-z0-9_-]{1,48}$/i.test(ref) ? ref : null,
-    telemetry: telemetry(tier.amount_myr, distance, bot) }
+    telemetry: sample }
   return send<Result>(pledge.path, data, ms)
 }

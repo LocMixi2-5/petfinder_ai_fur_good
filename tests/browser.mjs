@@ -147,6 +147,77 @@ page.setDefaultTimeout(8000)
 const button = name => page.getByRole('button', { name, exact: true })
 const visible = text => page.getByText(text).first().waitFor({ state: 'visible' })
 const card = page.locator('.stage .pawcard')
+
+// Translate replaces text nodes with nested font elements. React's old text
+// references are then detached, including any anchors used by insertBefore.
+async function translateText(root) {
+  const count = await root.evaluate(element => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    const texts = []
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      if (node.data.trim() && !node.parentElement.closest('font, svg, textarea, option, [translate=no]')) texts.push(node)
+    }
+    for (const text of texts) {
+      const outer = document.createElement('font')
+      const inner = document.createElement('font')
+      inner.textContent = text.data
+      outer.append(inner)
+      text.replaceWith(outer)
+    }
+    return texts.length
+  })
+  assert.ok(count > 0, 'The test must replace real text nodes')
+}
+
+async function verifyTranslatedCheckout() {
+  const dialog = page.getByRole('dialog')
+  const note = dialog.locator('.note')
+  await button('FPX').click()
+  assert.match(await note.innerText(), /FPX/)
+  for (const method of ['DuitNow QR', 'Stripe', 'FPX']) {
+    await translateText(dialog)
+    assert.ok(await note.locator('font font').count() > 0)
+    await button(method).click()
+    assert.deepEqual(errors, [])
+    assert.ok(await dialog.isVisible())
+    assert.equal(await button(method).getAttribute('aria-pressed'), 'true')
+    assert.ok((await note.innerText()).includes(method))
+    if (method === 'Stripe') assert.match(await note.innerText(), /Stripe Sandbox/)
+    assert.equal(await note.locator('svg').count(), Number(method === 'DuitNow QR'))
+    assert.ok(await button('Simulate RM 10 pledge').isEnabled())
+  }
+  assert.deepEqual(errors, [])
+  console.log('PASS · translated checkout, FPX → DuitNow QR → Stripe → FPX, zero page errors')
+}
+
+async function verifyRecovery() {
+  // Force a one-off React effect error in a separate page. The main flow
+  // must never reach this screen, even with every checkout label replaced.
+  const recovery = await browser.newPage()
+  recovery.on('pageerror', e => errors.push(String(e)))
+  try {
+    await recovery.addInitScript(() => {
+      Object.defineProperty(navigator, 'gpu', { value: undefined })
+      const original = HTMLDialogElement.prototype.showModal
+      HTMLDialogElement.prototype.showModal = function () {
+        HTMLDialogElement.prototype.showModal = original
+        throw new Error('Test recovery after a dialog failure')
+      }
+    })
+    await recovery.goto(origin + '/#rescuer')
+    const open = recovery.getByRole('button', { name: 'How it works' })
+    await open.click()
+    await recovery.getByRole('alert').getByRole('button', { name: 'Try again' }).click()
+    await recovery.getByRole('heading', { name: 'Rescuer Widget' }).waitFor()
+    await recovery.getByText('Care goal').waitFor()
+    await open.click()
+    await recovery.getByRole('dialog', { name: 'How PawSpark works' }).waitFor()
+    assert.deepEqual(errors, [])
+    console.log('PASS · friendly recovery and working tab after a forced dialog failure')
+  } finally { await recovery.close() }
+}
+
 async function verifyCatalog() {
   const visitedStates = new Set()
   const portraits = new Set()
@@ -200,6 +271,13 @@ async function verifyPledge(action, expected) {
   assert.equal(response.status(), 200)
   const { status, fraud_score } = await response.json()
   assert.equal(status, expected)
+  if (action === 'Test checkout protection') {
+    const sent = response.request().postDataJSON().telemetry
+    const shown = await page.locator('.signals dl > div').evaluateAll(rows =>
+      Object.fromEntries(rows.map(row => [row.querySelector('dt').textContent, Number(row.querySelector('dd').textContent)])))
+    assert.deepEqual(Object.keys(shown), contract.models.model_4_fraud_shield.feature_order)
+    assert.deepEqual(shown, sent)
+  }
   const thresholds = contract.models.model_4_fraud_shield.thresholds
   assert.ok(expected === 'approved' ? fraud_score < thresholds.allow_lt : fraud_score >= thresholds.block_gte)
   return fraud_score
@@ -243,8 +321,10 @@ monitor(page)
 
 try {
   const wasmScores = await verifyVision(page, 'forced WASM')
+  await translateText(page.locator('main'))
   await button('How it works').click()
   const about = page.getByRole('dialog')
+  await about.getByText('How the AI works').click()
   for (const text of ['trained ONNX model', 'trained LightGBM model', 'demo profiles are fictional', 'payments are simulated']) {
     await about.getByText(text).waitFor()
   }
@@ -278,11 +358,7 @@ try {
   await button('Simulate RM 50 pledge').waitFor()
   assert.match(await card.getAttribute('aria-label'), /RM 50 Spay \/ Neuter Share, Free Preview/)
   await page.getByRole('button', { name: /Shelter Meals Share/ }).click()
-  await button('DuitNow QR').click()
-  await page.locator('dialog .note svg').waitFor()
-  await button('Stripe').click()
-  await visible('Stripe Sandbox')
-  await button('FPX').click()
+  await verifyTranslatedCheckout()
   await snap('checkout')
   await verifyPledge('Simulate RM 10 pledge', 'approved')
   await visible('HD PawCard unlocked')
@@ -306,7 +382,16 @@ try {
 
   await openTrainedTab('Rescuer Widget', contract.models.model_3_adoption_risk_lgbm)
   await visible('Care goal')
+  await visible('For shelter staff')
+  await translateText(page.locator('.two-col:visible'))
+  await button('For developers: Embed code').click()
+  await visible('PetFinder.my developers paste this one line')
+  assert.ok((await page.locator('dialog code').innerText()).includes('/widget.js'))
+  await button('Close').click()
+  assert.equal(await page.locator('.tips li').count(), 3)
+  await page.getByText('How the AI scored this draft').click()
   await visible('before isotonic calibration · WASM')
+  await page.getByText('How the AI scored this draft').click()
   const risk = await page.locator('.big-value').textContent()
   await page.getByLabel('Health').selectOption({ label: 'Serious injury' })
   await visible('Vet care')
@@ -314,21 +399,34 @@ try {
   await page.locator('input[type=file]').last().setInputFiles('public/pets/tofu.jpg')
   await button('Upload photo').waitFor()
   await page.getByLabel('Listing name').fill('Tofu')
-  await button('Preview listing').click()
+  await button('Preview demo card (not published)').click()
   await page.getByRole('dialog').getByText('Tofu', { exact: true }).waitFor()
   await button('Close').click()
   await snap('rescuer')
   await openTrainedTab('Fraud Shield', contract.models.model_4_fraud_shield)
-  // Check the burst before any duplicate can influence the Worker's score.
-  await button('Bot burst').click()
-  const blockedScore = await verifyPledge('Test pledge with Worker', 'blocked')
-  await visible('blocked')
+  await visible('1. Stolen photo check')
+  await visible('2. Bot & referral spam check')
+  const signals = page.locator('.signals')
+  assert.equal(await signals.locator('dl').isVisible(), false)
+  await translateText(page.locator('.two-col:visible'))
+  // Check both profiles before a duplicate can influence the Worker's score.
+  await button('Normal donor').click()
+  await verifyPledge('Test checkout protection', 'approved')
+  await visible('Approved — normal donor')
+  await translateText(page.locator('.two-col:visible'))
+  await button('Simulate bot attack').click()
+  const blockedScore = await verifyPledge('Test checkout protection', 'blocked')
+  await visible('Blocked — bot attack stopped')
+  await signals.getByText('Show 10 technical signals sent to AI').click()
+  assert.ok(await signals.locator('dl').isVisible())
   const estimate = page.locator('.row').filter({ hasText: 'Browser estimate' }).locator('b')
   assert.equal(await estimate.textContent(), Math.round(blockedScore * 100) + '%')
   await button('Check for duplicates').click()
-  await visible('No close match')
+  await visible('Original photo — no duplicate found')
+  await translateText(page.locator('.two-col:visible'))
   await button('Check for duplicates').click()
-  await visible('Possible duplicate')
+  await visible('Duplicate photo alert — matches an earlier upload')
+  await visible('64-bit dHash distance: 0')
   await snap('shield')
   console.log('PASS · widget edits, dHash resubmission, simulated bot block')
   for (const width of [320, 390, 768, 840, 1024]) {
@@ -343,6 +441,7 @@ try {
   await page.setContent('<body><script src="' + origin + '/widget.js"></script></body>')
   await page.frameLocator('iframe').getByText('Care goal').waitFor()
   console.log('PASS · mobile layouts and drop-in iframe')
+  await verifyRecovery()
 
   const gpu = await chromium.launch({ args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader'] })
   try {

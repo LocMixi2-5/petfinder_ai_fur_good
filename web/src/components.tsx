@@ -16,7 +16,7 @@ export function useModel(spec: { artifact_path: string; feature_order: string[];
       const data: Model = JSON.parse(new TextDecoder().decode(buf))
       if (!data.tree_info.length || data.feature_names.join() !== spec.feature_order.join()) throw new Error()
       setModel(data)
-    }).catch(() => setError('Could not read the model at ' + url + '. Check its feature order and size.'))
+    }).catch(() => setError('We couldn’t load the AI helper. Please refresh the page and try again.'))
   }, [spec])
   return { model, error }
 }
@@ -45,7 +45,7 @@ export function UploadButton({ state, label = 'Upload photo' }: { state: ReturnT
   const input = useRef<HTMLInputElement>(null)
   return <>
     <button className="tint btn" disabled={state.pending} onClick={() => input.current?.click()}>
-      <Upload size={16} strokeWidth={2.5}/>{state.pending ? 'Reading…' : label}
+      <Upload size={16} strokeWidth={2.5}/><span>{state.pending ? 'Reading…' : label}</span>
     </button>
     <input type="file" hidden aria-label={label} ref={input} accept="image/png,image/jpeg,image/webp"
       onChange={e => { const file = e.target.files?.[0]; if (file) void state.load(file); e.target.value = '' }} />
@@ -89,9 +89,9 @@ export function Portrait({ photo, smart = false, toggle }: {
   }, [photo, smart])
   return <div className="portrait">
     <canvas width={480} height={480} ref={canvas} aria-label="Pet photo" />
-    {toggle && <button aria-pressed={smart} onClick={toggle} className="crop-control">
-      <Crop size={14}/> Smart crop {smart && <Check size={13}/>}
-    </button>}
+    <div className="contents">{toggle && <button aria-pressed={smart} onClick={toggle} className="crop-control">
+      <Crop size={14}/><span>Smart crop</span><span className="contents">{smart && <Check size={13}/>}</span>
+    </button>}</div>
   </div>
 }
 
@@ -107,10 +107,10 @@ export function Modal({ title, close, children, wide = false }: {
   return <dialog ref={ref} aria-label={title} className={wide ? 'wide' : ''} onCancel={e => { e.preventDefault(); close() }}
     onClick={e => { if (e.target === ref.current) close() }}>
     <div className="dialog-body">
-      <div className="row mb-5"><h2>{title}</h2>
+      <div className="row mb-5"><h2><span>{title}</span></h2>
         <button aria-label="Close" className="icon-btn" onClick={close}><X size={20}/></button>
       </div>
-      {children}
+      <div className="contents">{children}</div>
     </div>
   </dialog>
 }
