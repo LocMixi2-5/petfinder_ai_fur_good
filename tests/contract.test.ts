@@ -10,7 +10,8 @@ import { adoption, api, currency, fraud, twins, vision } from '../web/src/core/c
 import { dHash, hamming, decision, scoreFraud, jaccard } from '../web/src/core/shield'
 import { explain, predict, isotonic, type Model } from '../web/src/core/trees'
 import { budget, evaluate, listingFeatures } from '../web/src/core/adoption'
-import { cropBox, mockVision, postprocess, preprocess } from '../web/src/core/vision'
+import { cropBox, mockVision, mountCrop, postprocess, preprocess } from '../web/src/core/vision'
+import { allocation, careShare, regionFor, topTraits } from '../web/src/core/collectible'
 import { rankTwins, type Pet } from '../web/src/core/twins'
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ≠ ' + b)
@@ -155,6 +156,34 @@ test('INT8 retrieval respects emb_index, cosine sign, need and state', () => {
   assert.throws(() => rankTwins(query, new Int8Array(1), pets, 'Dog'))
 })
 
+test('archival mounts preserve aspect and follow attention without exceeding image bounds', () => {
+  const grid = new Float32Array(49)
+  grid[48] = 1
+  for (const [w,h] of [[900,400],[300,850],[224,224]]) {
+    const smart = mountCrop(w,h,grid,true)
+    const plain = mountCrop(w,h,grid,false)
+    close(smart.w / smart.h, 402 / 332)
+    close(smart.w / plain.w, .9)
+    close(plain.x * 2 + plain.w, w)
+    close(plain.y * 2 + plain.h, h)
+    assert.ok(smart.x >= 0 && smart.y >= 0 && smart.x + smart.w <= w && smart.y + smart.h <= h)
+    assert.ok(smart.x > plain.x && smart.y > plain.y)
+  }
+})
+
+test('card ranks model flags, respects contract order on ties and covers every state', () => {
+  const flags = Object.fromEntries(vision.outputs.composition_logits.flag_names.map(k => [k,.1]))
+  Object.assign(flags, { Near: .95, Eyes: .95, Action: .99, Face: .85 })
+  assert.deepEqual(topTraits(flags), ['Action Pose', 'Expressive Eyes', 'Close-Up'])
+  for (const state of contract.malaysia_states) assert.match(regionFor(state.name).code, /^[A-Z]{3}$/)
+})
+
+test('the notebook duplicate search can miss a four-bit neighbor', () => {
+  const a = '0000000000000000', b = '0001000100010001'
+  assert.equal(hamming(a,b), 4)
+  for (let i = 0; i < 16; i += 4) assert.notEqual(a.slice(i, i + 4), b.slice(i, i + 4))
+})
+
 function worker() {
   const data = new Map()
   const db: Store = { async get(key) { return data.get(key) }, async put(key,v) { data.set(key, v) } }
@@ -227,6 +256,11 @@ test('each checkout method and contract tier conserves the exact amount', async 
         payment_method, referral_code: null })
       const { receipt, status } = await response.json()
       assert.equal(status, 'approved')
+      const parts = allocation(tier)
+      assert.deepEqual(parts.map(p => p.pct), [90,8,2])
+      assert.deepEqual(parts.map(p => p.amount), [receipt.shelter_share_myr, receipt.platform_share_myr, receipt.gateway_est_myr])
+      assert.match(careShare(tier).title, /Share$/)
+      assert.ok(careShare(tier).description.startsWith('RM ' + receipt.shelter_share_myr))
       close(receipt.shelter_share_myr + receipt.platform_share_myr + receipt.gateway_est_myr, tier.amount_myr)
     }
   }

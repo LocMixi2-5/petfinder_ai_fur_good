@@ -4,7 +4,8 @@ import { ArrowLeftRight, Cat, Check, ChevronDown, Dog, Download, Heart,
 import { ErrorText, Modal, Portrait, UploadButton, usePhoto } from './components'
 import { composition } from './core/vision'
 import { rankTwins, petImage, type Match, type Pet } from './core/twins'
-import { clamp, percent, states } from './core/contract'
+import { clamp, currency, percent, states, type Result } from './core/contract'
+import { careShare, topTraits, type Tier } from './core/collectible'
 import { type Design, drawCard, themes, exportCard } from './card'
 import { Checkout } from './Checkout'
 import { isDemo, loadCatalog, type Photo } from './photos'
@@ -94,24 +95,13 @@ function Preview({ design }: { design: Design }) {
     }).catch(() => { if (active) setError('Card artwork is unavailable.') })
     return () => { active = false }
   }, [design])
-  return <><canvas className="pawcard" aria-label={'PawCard for ' + design.name + ' with ' + design.twin.display_name}
+  const label = [
+    'PawCard for ' + (design.name.trim() || 'Your Pet') + ' with ' + design.twin.display_name,
+    design.twin.state_name, 'Pawpularity ' + Math.round(design.photo.score), ...topTraits(design.photo.flags),
+    'RM ' + design.tier.amount_myr + ' ' + careShare(design.tier).title, design.receipt ? 'Unlocked HD' : 'Free Preview',
+  ].join(', ')
+  return <><canvas className="pawcard" aria-label={label}
     ref={canvas}/><ErrorText message={error}/></>
-}
-
-function Doodles() {
-  return <svg className="doodles" aria-hidden="true" viewBox="0 0 560 480" fill="none" preserveAspectRatio="xMidYMid meet" strokeLinecap="round">
-    <g stroke="#aa94e7" strokeWidth="3.4" strokeLinejoin="round">
-      <path d="M69 126 Q72 150 89 151 Q72 154 69 175 Q65 154 49 152 Q66 148 69 126Z"/>
-      <path d="M93 108V128M84 118H103M477 351v28m-13-14h26"/>
-      <path d="M505 327 Q507 341 518 343 Q508 345 505 359 Q503 346 492 344 Q503 341 505 327Z"/>
-    </g>
-    <g stroke="#fff" strokeWidth="5">
-      <path d="M455 111q14 -22 21 -27M467 124l31 -12M474 141l19 3"/>
-      <path d="M69 362q-19 -20 -31 -3t35 46q37 -54 14 -59q-14 -2 -18 16Z" strokeLinejoin="round"/>
-    </g>
-    <path d="M-10 285c45 29 98 17 85 -13c-11 -24 -44 5 -13 35q12 12 42 18M460 234c40 -40 72 -10 55 10c-17 17 -38 -16 -14 -34c21 -17 39 -6 68 -27"
-      stroke="#b39ce7" strokeWidth="3" strokeDasharray="6 9"/>
-  </svg>
 }
 
 export function Studio() {
@@ -125,7 +115,9 @@ export function Studio() {
   const [selected, setSelected] = useState('')
   const [error, setError] = useState('')
   const [catalog, setCatalog] = useState<{ index: Int8Array; pets: Pet[] }>()
-  const [gift, setGift] = useState<{ photo: Photo; id: string; amount: number }>()
+  const [tier, setTier] = useState(currency.tiers[0])
+  const [gifts, setGifts] = useState<{ photo: Photo; id: string; tier: Tier; receipt: Result['receipt'] }[]>([])
+  useEffect(() => { setGifts([]) }, [photo])
   const demo = photo && isDemo(photo.engine)
   useEffect(() => {
     if (demo === undefined) return
@@ -139,9 +131,11 @@ export function Studio() {
   const matches = useMemo(() => photo && catalog ? rankTwins(photo.embedding, catalog.index, catalog.pets, species) : [],
     [photo, catalog, species])
   const twin = matches.find(p => p.pet_id === selected) ?? matches[0]
-  const unlocked = !!gift && gift.photo === photo && gift.id === twin?.pet_id
-  const design = useMemo(() => photo && twin ? { photo, twin, name, color, smart, unlocked } : null,
-    [photo, twin, name, color, smart, unlocked])
+  const sponsored = gifts.filter(g => g.photo === photo && g.id === twin?.pet_id)
+  const receipt = sponsored.find(g => g.tier.id === tier.id)?.receipt
+  const shelterTotal = sponsored.reduce((sum, g) => sum + g.receipt.shelter_share_myr, 0)
+  const design = useMemo(() => photo && twin ? { photo, twin, name, color, smart, tier, receipt } : null,
+    [photo, twin, name, color, smart, tier, receipt])
   const close = () => setDialog('')
   useEffect(() => { setSelected('') }, [photo, species])
   return <div className="studio grid gap-6">
@@ -176,30 +170,35 @@ export function Studio() {
             <ArrowLeftRight size={16}/> Change twin
           </button>
         </div>
-        {twin ? <TwinDetails twin={twin} gift={unlocked ? gift!.amount : 0}/> :
+        {twin ? <TwinDetails twin={twin} gift={shelterTotal}/> :
           <p>{error || (catalog ? 'No profiles for this species.' : 'Searching for a twin…')}</p>}
       </section>
     </div>
     <section className="preview-panel panel">
       <div className="stage">
-        <div className="preview-label"><ScanLine size={17}/>Live preview</div>
-        <button className="icon-btn expand" aria-label="Enlarge preview" disabled={!design} onClick={() => setDialog('preview')}>
-          <Maximize2 size={18}/>
-        </button>
-        <Doodles/>
+        <div className="preview-toolbar">
+          <div className="preview-label"><ScanLine size={17}/>{receipt ? 'Unlocked HD' : 'Free Preview'}</div>
+          <div className="swatches" role="group" aria-label="Card color">
+            {themes.map((theme, i) =>
+              <button key={theme.name} aria-label={theme.name} title={theme.name} aria-pressed={color === i}
+                style={{ backgroundColor: theme.paper }} onClick={() => setColor(i)}>{color === i && <Check size={16} strokeWidth={3}/>}</button>)}
+          </div>
+          <button className="icon-btn expand" aria-label="Enlarge preview" disabled={!design} onClick={() => setDialog('preview')}>
+            <Maximize2 size={18}/>
+          </button>
+        </div>
         {design && <Preview design={design}/>}
       </div>
       <div className="preview-actions">
-        <div className="swatches" role="group" aria-label="Card color">
-          {themes.map((theme, i) =>
-            <button key={theme.name} aria-label={theme.name} title={theme.name} aria-pressed={color === i}
-              style={{ backgroundColor: theme.paper }} onClick={() => setColor(i)}>{color === i && <Check size={16} strokeWidth={3}/>}</button>)}
+        <div className="tier-switch" role="group" aria-label="Preview a care share">
+          {currency.tiers.map(t => <button key={t.id} aria-pressed={t === tier} title={careShare(t).title}
+            onClick={() => setTier(t)}>RM {t.amount_myr}</button>)}
         </div>
         <button className="primary btn" disabled={!design || state.pending} onClick={() => {
-          if (unlocked && design) void exportCard(design)
+          if (receipt && design) void exportCard(design)
           else setDialog('checkout')
         }}>
-          {unlocked ? <><Download size={18}/> Download HD card</> : <><Heart size={19} fill="currentColor"/> Sponsor & unlock HD</>}
+          {receipt ? <><Download size={18}/> Download HD card</> : <><Heart size={19} fill="currentColor"/> Sponsor & unlock HD</>}
         </button>
       </div>
     </section>
@@ -210,7 +209,7 @@ export function Studio() {
     </div>
     {dialog === 'preview' && design && <Modal title="PawCard preview" close={close} wide><Preview design={design}/></Modal>}
     {dialog === 'twins' && twin && <TwinPicker matches={matches} selected={twin.pet_id} close={close} select={id => { setSelected(id); close() }}/>}
-    {dialog === 'checkout' && design && <Checkout design={design} close={close}
-      approve={r => setGift({ photo: design.photo, id: design.twin.pet_id, amount: r.receipt.shelter_share_myr })}/>}
+    {dialog === 'checkout' && design && <Checkout design={design} close={close} setTier={setTier}
+      approve={r => setGifts(previous => [...previous, { photo: design.photo, id: design.twin.pet_id, tier, receipt: r.receipt }])}/>}
   </div>
 }

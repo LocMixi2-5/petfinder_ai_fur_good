@@ -66,7 +66,7 @@ export function mockVision(rgba: Uint8ClampedArray): Analysis {
   })
 }
 
-export function cropBox(w: number, h: number, grid: Float32Array, smart: boolean) {
+function focus(grid: Float32Array, smart: boolean) {
   let sum = 0, x = 0, y = 0
   grid.forEach((value, i) => {
     const weight = Math.max(0, value) ** 2
@@ -74,8 +74,22 @@ export function cropBox(w: number, h: number, grid: Float32Array, smart: boolean
     y += weight * (Math.floor(i / 7) + .5)
     sum += weight
   })
-  const size = Math.min(w, h) * (smart ? .9 : 1)
   const cx = smart && sum ? x / (7 * sum) : .5
   const cy = smart && sum ? y / (7 * sum) : .5
+  return { cx, cy }
+}
+
+export function cropBox(w: number, h: number, grid: Float32Array, smart: boolean) {
+  const { cx, cy } = focus(grid, smart)
+  const size = Math.min(w, h) * (smart ? .9 : 1)
   return { x: clamp(cx * w - size / 2, 0, w - size), y: clamp(cy * h - size / 2, 0, h - size), size }
+}
+
+// Both the editor guides and the archival photo windows use this aspect ratio.
+export function mountCrop(width: number, height: number, grid: Float32Array, smart: boolean) {
+  const { cx, cy } = focus(grid, smart)
+  const aspect = 402 / 332
+  const w = Math.min(width, height * aspect) * (smart ? .9 : 1)
+  const h = w / aspect
+  return { x: clamp(cx * width - w / 2, 0, width - w), y: clamp(cy * height - h / 2, 0, height - h), w, h }
 }

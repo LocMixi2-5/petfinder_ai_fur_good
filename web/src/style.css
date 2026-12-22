@@ -99,26 +99,34 @@ input:focus,select:focus,textarea:focus { outline:2px solid #fac6b8; border-colo
 .funding strong { color:#168162; font-size:13px }
 .funding .meter { background:#e8f4ef; margin-top:9px }
 .funding .meter div { background:#44bb91 }
-.preview-panel { display:flex; flex-direction:column; overflow:hidden; padding:0; position:sticky; top:16px; align-self:start; height:100%; max-height:712px }
-.stage { position:relative; display:grid; place-items:center; background:#eae3fc; background-image:radial-gradient(#b29adb50 .95px,transparent 1.1px); background-size:16px 16px; flex:1; isolation:isolate; min-height:490px }
-.preview-label,.expand { position:absolute; top:20px; background:#ffffffeb; z-index:1 }
-.preview-label { left:22px; font-size:13px; font-weight:700; padding:7px 12px; border-radius:99px; color:#554479; gap:6px }
-.expand { right:22px; border:0; color:#554479 }
-.doodles { position:absolute; pointer-events:none; width:100%; height:100%; z-index:-1 }
-.pawcard { width:min(62%,332px); aspect-ratio:4/5; transform:rotate(5deg); filter:drop-shadow(2px 6px 4px #3d266422) drop-shadow(3px 15px 20px #44346d24); margin:32px 0 22px }
-.preview-actions { padding:23px 25px; display:flex; gap:14px; align-items:center; justify-content:space-between }
-.swatches { display:flex; gap:11px; padding-left:3px }
-.swatches button { width:32px; height:32px; border-radius:50%; box-shadow:inset 0 0 0 1px #2925440c }
+.preview-panel { display:flex; flex-direction:column; overflow:hidden; padding:0; position:sticky; top:16px; align-self:start; height:auto }
+.stage { position:relative; display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:54px 16px 23px; background:radial-gradient(ellipse at top left,#f3ebde,#e1d3bd); flex:1; min-height:490px }
+.preview-toolbar { position:absolute; display:flex; top:11px; left:19px; right:19px; gap:20px; align-items:center; color:#1e3f35 }
+.preview-label { font-size:13px; font-weight:750; gap:7px }
+.expand { border:1px solid #cabb9f; background:#fffdf8c9; width:32px; height:32px; border-radius:9px }
+.pawcard { width:min(100%,390px); aspect-ratio:4/5; border-radius:3px; box-shadow:0 15px 32px #1e3f3526,0 3px 6px #1e3f3517 }
+.preview-actions { padding:14px 20px; display:flex; gap:12px; align-items:center; justify-content:space-between }
+.preview-actions .primary { padding:0 19px; background:#1e3f35; box-shadow:0 3px 8px #1e3f3520 }
+.preview-actions .primary:hover { background:#143128 }
+.tier-switch { display:flex; gap:2px; background:#f6efe2; padding:4px; border-radius:12px }
+.tier-switch button { color:#645141; font-size:14px; padding:11px 14px; border-radius:9px; white-space:nowrap }
+.tier-switch button[aria-pressed=true] { background:#b85a3a; color:white }
+.swatches { margin-left:auto; display:flex; gap:10px; padding-inline:3px }
+.swatches button { width:23px; height:23px; border-radius:50%; box-shadow:inset 0 0 0 1px #29254425 }
 .swatches button:hover { transform:scale(1.08) }
-.swatches button[aria-pressed=true] { outline:2px solid var(--ink); outline-offset:3px }
+.swatches button[aria-pressed=true] { outline:2px solid #1e3f35; outline-offset:2px }
 .privacy { grid-column:1/-1; justify-content:center; display:flex; flex-wrap:wrap; align-items:center; gap:26px; font-size:13px; color:#777786 }
 .privacy span { gap:6px }
 .privacy svg { color:#78778a }
 dialog { border-radius:24px; margin:auto; width:min(460px,94vw); max-height:93dvh; color:var(--ink); box-shadow:0 22px 90px #1f1f3430 }
 dialog::backdrop { background:#18172b77; backdrop-filter:blur(4px) }
 .dialog-body { padding:26px }
-.wide { width:min(600px,95vw) }
-.wide .pawcard { transform:none; margin:0 auto; width:min(100%,55vh); filter:drop-shadow(0 4px 12px #2222) }
+.wide { width:min(790px,96vw) }
+.wide .pawcard { display:block; margin:0 auto; width:100% }
+.share-choice .radio { flex-shrink:0 }
+.share-choice small:last-child { display:block; margin:3px 0 0 }
+.share-choice[aria-pressed=true] { background:#f6efe2; border-color:#b68b46; box-shadow:none; color:#1e3f35 }
+.share-choice[aria-pressed=true] .radio { border-color:#b85a3a }
 .choice { display:flex; width:100%; padding:12px; border:1px solid var(--line); border-radius:13px; align-items:center; text-align:left; gap:12px; justify-content:space-between; font-weight:500 }
 .choice small { display:inline-block; margin:3px 0 }
 .radio { display:block; width:18px; height:18px; border-radius:50%; border:1px solid #ceccd3 }
@@ -141,17 +149,19 @@ summary { display:flex; justify-content:space-between; align-items:center; font-
   .shell { width:94% }
   .panel:not(.preview-panel) { padding:21px }
   .pet-form { gap:16px }
-  .preview-actions { padding:22px 18px }
-  .swatches { gap:9px }
-  .swatches button { width:27px; height:27px }
+  .preview-actions { padding:16px; gap:12px }
+  .preview-actions .primary { padding:0 12px }
+  .tier-switch button { padding:11px 8px }
   .primary { padding:0 15px; font-size:14px }
   nav { gap:21px }
   .editor .fields { gap:9px; padding:0 }
 }
 @media(max-width:960px) {
-  .preview-actions { flex-direction:column; gap:19px }
-  .preview-actions .primary { width:100% }
-  .stage { min-height:415px }
+  .stage { min-height:400px }
+  .preview-actions { flex-wrap:wrap }
+  .preview-actions .primary { flex:1 }
+  .tier-switch { flex:1 }
+  .tier-switch button { flex:1 }
   .studio,.two-col { gap:16px }
   .score-label { font-size:14px; gap:5px }
   .link { font-size:13px }
@@ -173,12 +183,12 @@ summary { display:flex; justify-content:space-between; align-items:center; font-
   .intro p { max-width:430px }
   .help { flex-shrink:0; margin-top:10px }
   main { padding-top:24px }
-  .preview-panel { position:static }
+  .preview-panel { position:static; max-height:none }
   .stage { min-height:445px }
-  .pawcard { width:min(62%,300px); margin:54px 0 36px }
-  .swatches button { width:32px; height:32px }
-  .swatches { gap:14px }
-  .preview-actions { padding:21px }
+  .pawcard { width:min(100%,465px) }
+  .swatches button { width:26px; height:26px }
+  .swatches { gap:10px }
+  .preview-actions { padding:17px }
   .privacy { gap:8px 16px; font-size:12px }
   .listing-bar small { margin:6px 0; display:table }
   .two-col .panel .row h2 { font-size:21px }
@@ -221,16 +231,21 @@ summary { display:flex; justify-content:space-between; align-items:center; font-
   .avatar { width:72px; height:72px }
   .twin-panel p,.funding { font-size:13px }
   .funding { margin-top:16px }
-  .preview-label { font-size:12px; top:12px; left:12px; padding:5px 9px }
-  .expand { top:12px; right:12px; width:32px; height:32px }
-  .stage { min-height:330px }
-  .pawcard { width:65% }
+  .preview-toolbar { left:12px; right:12px; gap:11px }
+  .preview-label { font-size:12px; gap:4px }
+  .stage { min-height:330px; padding:55px 11px 14px }
+  .preview-actions { padding:14px; gap:12px; flex-direction:column }
+  .preview-actions .primary,.tier-switch { width:100% }
+  .swatches { gap:8px }
+  .swatches button { width:20px; height:20px }
+  .tier-switch button { padding:9px 6px; font-size:13px }
+  .wide .dialog-body { padding:10px }
   .listing-bar { font-size:13px; margin-bottom:4px }
   .listing-bar .btn { font-size:12px; padding:0 10px }
   .flag-grid div { font-size:11px; gap:4px; padding:6px }
 }
 @media(max-width:380px) {
-  nav a svg,.seg svg,.score-label svg,.two-col h2 svg,.tint svg { display:none }
+  .preview-label svg,nav a svg,.seg svg,.score-label svg,.two-col h2 svg,.tint svg { display:none }
   nav a { font-size:11.5px }
   .panel:not(.preview-panel) { padding:13px }
   .twin-panel .link svg { display:none }

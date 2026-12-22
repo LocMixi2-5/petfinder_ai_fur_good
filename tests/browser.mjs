@@ -15,14 +15,48 @@ function fixture() {
   const info = (name, dims) => ({ name, type: { tensorType: { elemType: 1,
     shape: { dim: dims.map(dimValue => ({ dimValue })) } } } })
   const graph = { name: 'fixture', input: [info(input.name, input.shape)], output: [], node: [], initializer: [] }
+  // Exercise the uint8 activation/weight path used by dynamic Conv quantization.
+  // A depthwise identity kernel preserves the input up to quantization error.
+  const attr = (name, i) => ({ name, type: 2, i })
+  graph.initializer.push(
+    { name: 'kernel', dims: [3, 1, 3, 3], dataType: 2, int32Data: Array.from({ length: 27 }, (_, i) => i % 9 === 4 ? 129 : 128) },
+    { name: 'w_zero', dims: [], dataType: 2, int32Data: [128] },
+  )
+  graph.node.push(
+    { opType: 'DynamicQuantizeLinear', input: [input.name], output: ['q', 'scale', 'zero'] },
+    { opType: 'ConvInteger', input: ['q', 'kernel', 'zero', 'w_zero'], output: ['int_conv'], attribute: [attr('group', 3)] },
+    { opType: 'Cast', input: ['int_conv'], output: ['conv'], attribute: [attr('to', 1)] },
+    { opType: 'Mul', input: ['conv', 'scale'], output: ['dequantized'] },
+    { opType: 'ReduceMean', input: ['dequantized'], output: ['mean'], attribute: [attr('keepdims', 0)] },
+  )
   for (const [name, { shape }] of Object.entries(outputs)) {
     const source = name + '_constant'
     graph.initializer.push({ name: source, dataType: 1, dims: shape,
       floatData: Array(shape.reduce((a, b) => a * b)).fill(name === 'pawpularity' ? .42 : 1) })
-    graph.node.push({ opType: 'Identity', input: [source], output: [name] })
+    graph.node.push(name === 'composition_logits'
+      ? { opType: 'Add', input: [source, 'mean'], output: [name] }
+      : { opType: 'Identity', input: [source], output: [name] })
     graph.output.push(info(name, shape))
   }
-  return Buffer.from(onnx.ModelProto.encode({ irVersion: 8, opsetImport: [{ version: 13 }], graph }).finish())
+  return Buffer.from(onnx.ModelProto.encode({ irVersion: 8, opsetImport: [{ version: 17 }], graph }).finish())
+}
+
+async function verifyConvolution(probe) {
+  await probe.getByRole('button', { name: 'Photo insights' }).click()
+  // White RGB is ~2.44 after ImageNet normalization. The fixture adds a
+  // unit bias, giving sigmoid(3.44) ≈ 97%, versus 73% for a constant logit.
+  const white = await probe.evaluate(() => {
+    const c = document.createElement('canvas')
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0, 0, c.width, c.height)
+    return c.toDataURL().split(',')[1]
+  })
+  await probe.locator('input[type=file]').first().setInputFiles({
+    name: 'white.png', mimeType: 'image/png', buffer: Buffer.from(white, 'base64'),
+  })
+  await probe.locator('.flag-grid b').first().filter({ hasText: '97%' }).waitFor({ timeout: 5000 })
+  assert.equal(await probe.locator('.score-label strong').textContent(), '42/100')
 }
 
 const web = fileURLToPath(new URL('../web/', import.meta.url))
@@ -35,6 +69,20 @@ const page = await browser.newPage({ viewport: { width: 1360, height: 900 } })
 page.setDefaultTimeout(8000)
 const button = name => page.getByRole('button', { name, exact: true })
 const visible = text => page.getByText(text).first().waitFor({ state: 'visible' })
+const card = page.locator('.stage .pawcard')
+// Sample the actual pixels after the decoded twin photo and paper have painted.
+async function verifyEdition(unlocked) {
+  await page.waitForFunction(hd => {
+    const canvas = document.querySelector('.stage .pawcard')
+    if (canvas?.width !== 960) return false
+    const ctx = canvas.getContext('2d')
+    const color = (x,y) => Array.from(ctx.getImageData(Math.floor(x*8/9),Math.floor(y*8/9),1,1).data)
+      .slice(0,3).join(',')
+    const ribbon = color(395,40)
+    return (hd ? ribbon !== '30,63,53' : ribbon === '30,63,53') &&
+      color(190,1155) === '30,63,53' && color(943,1155) === '182,139,70' && color(994,1155) === '184,90,58'
+  }, unlocked)
+}
 const snap = async name => {
   if (process.env.PAW_SCREENSHOTS) await page.screenshot({
     path: fileURLToPath(new URL('node_modules/.tmp/' + name + '.png', import.meta.url)), fullPage: true })
@@ -59,6 +107,9 @@ page.on('request', req => {
 try {
   await page.goto(origin + '/?ref=browser')
   await visible('Demo model')
+  await verifyEdition(false)
+  assert.match(await card.getAttribute('aria-label'), /Milo with Biscuit, Selangor, Pawpularity/)
+  await snap('studio')
   await button('Photo insights').click()
   assert.equal(await page.locator('.flag-grid > div').count(), 12)
   await button('Photo insights').click()
@@ -71,10 +122,17 @@ try {
   await page.getByRole('button', { name: /Luna ·/ }).click()
   await button('Rose').click()
   await button('Smart crop').click()
+  await button('RM 25').click()
+  assert.match(await card.getAttribute('aria-label'), /Olive with Luna, Kuala Lumpur.*RM 25 Vax & Deworm Share/)
   await button('Enlarge preview').click()
   await page.locator('dialog .pawcard[width="960"]').waitFor()
   await button('Close').click()
   await button('Sponsor & unlock HD').click()
+  await button('Simulate RM 25 pledge').waitFor()
+  await page.getByRole('button', { name: /Spay \/ Neuter Share/ }).click()
+  await button('Simulate RM 50 pledge').waitFor()
+  assert.match(await card.getAttribute('aria-label'), /RM 50 Spay \/ Neuter Share, Free Preview/)
+  await page.getByRole('button', { name: /Shelter Meals Share/ }).click()
   await button('DuitNow QR').click()
   await page.locator('dialog .note svg').waitFor()
   await button('Stripe').click()
@@ -85,10 +143,19 @@ try {
   await visible('HD PawCard unlocked')
   const [download] = await Promise.all([page.waitForEvent('download'), button('Download HD PawCard').click()])
   const png = await readFile(await download.path())
+  assert.match(download.suggestedFilename(), /Olive-RM10\.png$/)
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1920, 2400])
   await button('Close').click()
+  await verifyEdition(true)
+  assert.match(await card.getAttribute('aria-label'), /RM 10 Shelter Meals Share, Unlocked HD/)
+  await button('RM 50').click()
+  await verifyEdition(false)
+  await button('Sponsor & unlock HD').waitFor()
+  await button('RM 10').click()
+  await verifyEdition(true)
+  await button('Download HD card').waitFor()
   await button('Impact').click()
-  await visible('RM 10')
+  await page.getByRole('dialog').getByText('RM 10', { exact: true }).waitFor()
   await button('Close').click()
   console.log('PASS · fresh upload, twin search, preview, sandbox, HD export, impact')
 
@@ -139,8 +206,9 @@ try {
   await page.getByText(/WASM ·/).waitFor({ timeout: 30000 })
   assert.equal(await page.locator('.score-label strong').textContent(), '42/100')
   await visible('100% match')
+  await verifyConvolution(page)
   assert.deepEqual(errors, [])
-  console.log('PASS · ONNX Runtime Web WASM fallback and output decoding')
+  console.log('PASS · ONNX Runtime Web WASM fallback, dynamic uint8 ConvInteger and output decoding')
 
   // SwiftShader exposes a software WebGPU adapter on headless machines.
   // Keep this browser isolated to the local test fixture.
@@ -154,7 +222,8 @@ try {
       await probe.getByText(/WebGPU ·/).waitFor({ timeout: 15000 })
       assert.equal(await probe.locator('.score-label strong').textContent(), '42/100')
       await probe.getByText('100% match').waitFor()
-      console.log('PASS · ONNX Runtime Web with software WebGPU')
+      await verifyConvolution(probe)
+      console.log('PASS · ONNX Runtime Web with software WebGPU and dynamic uint8 ConvInteger graph')
     } else console.log('SKIP · WebGPU unavailable on this machine')
   } finally { await gpu.close() }
 } catch (error) {

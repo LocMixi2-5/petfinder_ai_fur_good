@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Crop, Upload, X } from 'lucide-react'
 import { analyze, type Photo } from './photos'
-import { cropBox } from './core/vision'
+import { cropBox, mountCrop } from './core/vision'
 import type { Model } from './core/trees'
 
 export function useModel(spec: { artifact_path: string; feature_order: string[]; max_size_mb: number }) {
@@ -61,15 +61,15 @@ export function Portrait({ photo, smart = false, toggle }: {
     const ctx = canvas.current.getContext('2d')!
     const w = image.naturalWidth, h = image.naturalHeight
     const { x, y, size } = cropBox(w, h, attention, smart)
-    const side = Math.min(w, h)
-    const left = Math.max(0, Math.min(w - side, x + (size - side) / 2))
-    const top = Math.max(0, Math.min(h - side, y + (size - side) / 2))
+    const crop = toggle ? mountCrop(w, h, attention, smart) : { x, y, w: size, h: size }
+    const side = Math.max(crop.w, Math.min(w, h))
+    const left = Math.max(0, Math.min(w - side, crop.x + (crop.w - side) / 2))
+    const top = h < side ? (h - side) / 2 : Math.max(0, Math.min(h - side, crop.y + (crop.h - side) / 2))
     ctx.clearRect(0, 0, 480, 480)
     ctx.drawImage(image, left, top, side, side, 0, 0, 480, 480)
     if (!smart) return
     ctx.save()
-    ctx.translate((x - left) / side * 480, (y - top) / side * 480)
-    const s = size * 480 / side
+    ctx.translate((crop.x - left) / side * 480, (crop.y - top) / side * 480)
     ctx.lineWidth = 6
     ctx.lineCap = 'round'
     ctx.strokeStyle = '#fff'
@@ -81,7 +81,7 @@ export function Portrait({ photo, smart = false, toggle }: {
       ctx.arcTo(0, 0, 40, 0, 16)
       ctx.lineTo(40, 0)
       ctx.stroke()
-      ctx.translate(s, 0)
+      ctx.translate((i % 2 ? crop.h : crop.w) * 480 / side, 0)
       ctx.rotate(Math.PI / 2)
     }
     ctx.restore()

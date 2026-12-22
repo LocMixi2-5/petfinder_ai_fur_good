@@ -4,12 +4,13 @@ import { QRCodeSVG } from 'qrcode.react'
 import { currency, percent, type Result } from './core/contract'
 import { simulate } from './client'
 import { exportCard, type Design } from './card'
+import { careShare, type Tier } from './core/collectible'
 import { ErrorText, Modal } from './components'
 
-export function Checkout({ design, close, approve }: {
-  design: Design; close: () => void; approve: (result: Result) => void
+export function Checkout({ design, close, approve, setTier }: {
+  design: Design; close: () => void; approve: (result: Result) => void; setTier: (tier: Tier) => void
 }) {
-  const [tier, setTier] = useState(currency.tiers[0])
+  const { tier } = design
   const [method, setMethod] = useState(0)
   const [result, setResult] = useState<Result>()
   const [error, setError] = useState('')
@@ -39,7 +40,7 @@ export function Checkout({ design, close, approve }: {
   return <Modal title={approved ? 'HD PawCard unlocked' : 'Sponsor ' + name} close={() => { if (!busy) close() }}>
     {approved && result ? <div className="stack">
       <BadgeCheck className="text-emerald-600" size={42}/>
-      <p>Your simulated RM {tier.amount_myr} pledge supports {name}. No money was charged.</p>
+      <p>Your simulated RM {tier.amount_myr} {careShare(tier).title} supports {name}. No money was charged.</p>
       <div className="note">
         <h3>Simulated receipt</h3>
         <div className="row"><span>Rescuer</span>RM {result.receipt.shelter_share_myr.toFixed(2)}</div>
@@ -48,17 +49,18 @@ export function Checkout({ design, close, approve }: {
         <div className="row"><span>Sponsor match</span>RM {result.sponsor_match_myr.toFixed(2)}</div>
         <small>{result.pledge_id}</small>
       </div>
-      <button className="primary btn" onClick={() => exportCard({ ...design, unlocked: true })}>
+      <button className="primary btn" onClick={() => exportCard({ ...design, receipt: result.receipt })}>
         <Download size={18}/> Download HD PawCard
       </button>
       <button className="secondary btn" onClick={share}><Link2 size={16}/>{copied ? 'Copied' : 'Copy referral link'}</button>
       {link && !copied && <input readOnly value={link} aria-label="Referral link" onFocus={e => e.target.select()}/>}
       <small>A first approved pledge through your link adds a simulated RM 2 match per visitor.</small>
     </div> : <div className="stack">
-      <p>Pick a care milestone to unlock your HD card. This is a simulation. No real payment details are required.</p>
+      <p>Choose a care share to unlock your HD card. Payments are simulated and care costs are estimates.</p>
       <div className="space-y-2">{currency.tiers.map(t =>
-        <button key={t.id} disabled={busy} className="choice" aria-pressed={tier === t} onClick={() => setTier(t)}>
-          <div><b>RM {t.amount_myr}</b> <small>US$ {t.amount_usd.toFixed(2)}</small><div>{t.label}</div></div>
+        <button key={t.id} disabled={busy} className="choice share-choice" aria-pressed={tier === t} onClick={() => setTier(t)}>
+          <span><b>RM {t.amount_myr} · {careShare(t).title}</b> <small>US$ {t.amount_usd.toFixed(2)}</small>
+            <small>{careShare(t).description}</small></span>
           <span className="radio"/>
         </button>)}</div>
       <div className="seg">{labels.map((label, i) => {

@@ -1,13 +1,15 @@
 import type { Photo } from './photos'
-import { cropBox } from './core/vision'
+import { mountCrop } from './core/vision'
 import { petImage, type Pet } from './core/twins'
+import { allocation, careShare, regionFor, topTraits, type Tier } from './core/collectible'
+import type { Result } from './core/contract'
 
 export const themes = [
-  { name: 'Sunshine', paper: '#ffdc79', ink: '#f48b32' },
-  { name: 'Rose', paper: '#ffb8bd', ink: '#ee6289' },
-  { name: 'Lilac', paper: '#c4b4ff', ink: '#9067ee' },
-  { name: 'Lagoon', paper: '#98e3d0', ink: '#218477' },
-  { name: 'Bluebell', paper: '#a3d4ff', ink: '#438cd4' },
+  { name: 'Cotton', paper: '#F6EFE2' },
+  { name: 'Rose', paper: '#F7E0D8' },
+  { name: 'Lilac', paper: '#EBE4F3' },
+  { name: 'Lagoon', paper: '#DBEBE0' },
+  { name: 'Bluebell', paper: '#DFEAF2' },
 ]
 
 export interface Design {
@@ -16,133 +18,344 @@ export interface Design {
   twin: Pet
   color: number
   smart: boolean
-  unlocked: boolean
+  tier: Tier
+  receipt?: Result['receipt']
+}
+
+const W = 1080, H = 1350
+const ink = '#1E3F35', accent = '#B85A3A', gold = '#B68B46', card = '#FFFDF8'
+const sage = '#E2EAE3', muted = '#6E655A', rule = '#CFC2AC'
+const serif = 'Georgia, "Times New Roman", serif'
+const sans = '"DM Sans", "Segoe UI", sans-serif'
+const tau = Math.PI * 2
+type Ctx = CanvasRenderingContext2D
+
+let grain: HTMLCanvasElement | undefined
+function paperTexture() {
+  if (grain) return grain
+  grain = document.createElement('canvas')
+  grain.width = grain.height = 160
+  const ctx = grain.getContext('2d')!
+  // Fixed coordinates keep the paper grain stationary during live edits.
+  let seed = 42
+  function next() {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  for (let i = 0; i < 2400; i++) {
+    ctx.fillStyle = i % 2 ? '#725C3E' : '#FFFDF5'
+    ctx.globalAlpha = next() * .085
+    ctx.fillRect(next() * 160, next() * 160, next() > .8 ? 2 : 1, 1)
+  }
+  return grain
+}
+
+function box(c: Ctx, x: number, y: number, w: number, h: number, radius: number, color: string, stroke?: string) {
+  c.beginPath()
+  c.roundRect(x, y, w, h, radius)
+  c.fillStyle = color
+  c.fill()
+  if (stroke) {
+    c.strokeStyle = stroke
+    c.lineWidth = 1.5
+    c.stroke()
+  }
+}
+
+function circle(c: Ctx, x: number, y: number, r: number, fill: string, outline?: string, weight = 1.5) {
+  c.beginPath()
+  c.arc(x, y, r, 0, tau)
+  c.fillStyle = fill
+  c.fill()
+  if (outline) {
+    c.lineWidth = weight
+    c.strokeStyle = outline
+    c.stroke()
+  }
+}
+
+function line(c: Ctx, x: number, y: number, endX: number, endY: number, color = rule) {
+  c.beginPath()
+  c.moveTo(x, y)
+  c.lineTo(endX, endY)
+  c.lineWidth = 1.5
+  c.strokeStyle = color
+  c.stroke()
+}
+
+function text(c: Ctx, value: string, x: number, y: number, font: string, color: string,
+  align: CanvasTextAlign = 'left', maxWidth = W, spacing = 0) {
+  c.save()
+  c.font = font
+  c.textAlign = align
+  c.fillStyle = color
+  c.letterSpacing = spacing + 'px'
+  c.fillText(value, x, y, maxWidth)
+  c.restore()
+}
+
+function frame(c: Ctx, paper: string, unlocked: boolean) {
+  c.fillStyle = paper
+  c.fillRect(0, 0, W, H)
+  c.fillStyle = c.createPattern(paperTexture(), 'repeat')!
+  c.fillRect(0, 0, W, H)
+  const foil = c.createLinearGradient(0, 0, W, H)
+  foil.addColorStop(0, '#9E7531')
+  foil.addColorStop(.5, '#D7B26A')
+  foil.addColorStop(1, '#9E7531')
+  c.strokeStyle = unlocked ? foil : ink
+  c.lineWidth = unlocked ? 5 : 2.5
+  c.strokeRect(36, 36, W - 72, H - 72)
+  c.strokeStyle = unlocked ? ink : gold
+  c.lineWidth = unlocked ? 2 : 1.5
+  if (!unlocked) c.setLineDash([6, 5])
+  c.strokeRect(48, 48, W - 96, H - 96)
+  c.setLineDash([])
+  for (const x of [48, W - 48]) for (const y of [48, H - 48]) {
+    const trim = unlocked ? gold : ink
+    circle(c, x, y, 15, paper)
+    c.save()
+    c.translate(x, y)
+    c.rotate(Math.PI / 4)
+    c.strokeStyle = trim
+    c.lineWidth = 2.4
+    c.strokeRect(-8, -8, 16, 16)
+    circle(c, 0, 0, 3.5, trim)
+    c.restore()
+  }
+}
+
+function header(c: Ctx, serial: string) {
+  text(c, 'PETFINDER.MY · AI FUR GOOD', 77, 88, '750 16px ' + sans, muted, 'left', 420, 2)
+  text(c, serial, W - 77, 88, '750 16px ' + sans, muted, 'right', 420, 2)
+  text(c, 'PawSpark', 540, 139, 'bold 62px ' + serif, ink, 'center')
+  for (const x of [354, 726]) {
+    c.save()
+    c.translate(x, 122)
+    c.fillStyle = gold
+    c.fill(new Path2D('M0 -14 L4 -4 L13 0 L4 4 L0 14 L-4 4 L-13 0 L-4 -4Z'))
+    c.restore()
+  }
+  text(c, 'Rescue Twin Collectible  ·  Certificate of Kindness', 540, 170, 'italic 22px ' + serif, accent, 'center')
+  line(c, 76, 192, 507, 192)
+  line(c, 573, 192, 1004, 192)
+  c.save()
+  c.translate(540, 192)
+  for (let i = 0; i < 5; i++) {
+    c.rotate(tau / 5)
+    c.beginPath()
+    c.ellipse(0, -8, 4, 7, 0, 0, tau)
+    c.fillStyle = accent
+    c.fill()
+  }
+  circle(c, 0, 0, 4, gold)
+  c.restore()
+}
+
+function mount(c: Ctx, design: Design, image: HTMLImageElement, owner: boolean) {
+  const { twin, photo } = design
+  const x = owner ? 76 : 562
+  c.save()
+  c.translate(x, 214)
+  c.save()
+  c.shadowColor = 'rgba(30,63,53,.15)'
+  c.shadowBlur = 18 * c.getTransform().a
+  c.shadowOffsetY = 8 * c.getTransform().a
+  box(c, 0, 0, 442, 448, 8, card, '#DDD1BC')
+  c.restore()
+
+  const crop = mountCrop(image.naturalWidth, image.naturalHeight, photo.attention, owner && design.smart)
+  c.save()
+  box(c, 20, 20, 402, 332, 6, card)
+  c.clip()
+  c.drawImage(image, crop.x, crop.y, crop.w, crop.h, 20, 20, 402, 332)
+  c.restore()
+  c.fillStyle = design.receipt ? gold : ink
+  c.fill(new Path2D('M17 17h25l-25 25Z M425 17h-25l25 25Z'))
+  if (!owner && twin.unadopted_risk_p4 > .4) {
+    box(c, 36, 38, 160, 32, 16, accent)
+    text(c, 'HARD TO ADOPT', 116, 59, '800 14px ' + sans, card, 'center', 141, 1)
+  }
+  const badgeWidth = owner ? 111 : 77
+  const title = owner ? design.name.trim() || 'Your Pet' : twin.display_name
+  const sub = owner ? 'Companion · On-device match' : 'Rescue Twin · #' + twin.pet_id.toUpperCase()
+  text(c, title, 22, 397, 'bold 34px ' + serif, ink, 'left', 388 - badgeWidth)
+  text(c, sub, 22, 426, '500 18px ' + sans, muted, 'left', 400)
+  box(c, 422 - badgeWidth, 371, badgeWidth, 30, 15, owner ? sage : accent)
+  text(c, owner ? 'YOUR PET' : 'TWIN', 422 - badgeWidth / 2, 391, '800 14px ' + sans,
+    owner ? ink : card, 'center', badgeWidth - 12, 1)
+  c.restore()
+}
+
+function insights(c: Ctx, { photo, twin }: Design) {
+  circle(c, 540, 400, 35, card, gold, 3)
+  circle(c, 540, 400, 28, card, rule)
+  c.fillStyle = accent
+  c.fill(new Path2D('M540 414 C513 395 532 379 540 393 C548 379 567 395 540 414'))
+  box(c, 76, 686, 928, 152, 12, '#EFE6D5B0', '#DDCFB7')
+  const score = Math.round(photo.score)
+  circle(c, 168, 752, 51, card)
+  circle(c, 168, 752, 45, card, '#E4DAC8', 8)
+  c.beginPath()
+  c.arc(168, 752, 45, -tau / 4, -tau / 4 + score * tau / 100)
+  c.lineWidth = 8
+  c.lineCap = 'round'
+  c.strokeStyle = ink
+  c.stroke()
+  text(c, String(score), 168, 760, 'bold 37px ' + serif, ink, 'center')
+  text(c, '/100', 168, 780, '700 14px ' + sans, muted, 'center')
+  text(c, 'PAWPULARITY', 168, 824, '800 14px ' + sans, ink, 'center', 156, 1.4)
+  line(c, 260, 707, 260, 817)
+  const source = ['WebGPU', 'WASM'].includes(photo.engine) ? 'ONNX / ' + photo.engine.toUpperCase() : 'DEMO MODEL'
+  text(c, 'TOP 3 PHOTO TRAITS  ·  ' + source, 286, 717, '750 16px ' + sans, muted, 'left', 690, 1.55)
+  let x = 286
+  c.font = '700 19px ' + sans
+  for (const trait of topTraits(photo.flags)) {
+    const width = c.measureText(trait).width + 49
+    box(c, x, 731, width, 40, 20, sage, '#8FA397')
+    circle(c, x + 18, 751, 5, accent)
+    text(c, trait, x + 31, 758, c.font, ink)
+    x += width + 13
+  }
+  const state = twin.state_name.toUpperCase() + ' · MY'
+  c.font = '750 16px ' + sans
+  const width = c.measureText(state).width + state.length + 52
+  box(c, 286, 784, width, 36, 6, ink)
+  circle(c, 305, 799, 6, gold)
+  c.fillStyle = gold
+  c.fill(new Path2D('M299 800h12l-6 10Z'))
+  circle(c, 305, 799, 2, ink)
+  text(c, state, 320, 808, c.font, card, 'left', width - 44, 1)
+  text(c, regionFor(twin.state_name).region + ' · ' + twin.rescuer_type, 305 + width, 808,
+    '550 17px ' + sans, muted, 'left', 670 - width)
+}
+
+function ticket(c: Ctx, design: Design, date: string, paper: string) {
+  const { tier, receipt, twin } = design
+  const share = careShare(tier)
+  box(c, 76, 860, 928, 226, 12, card, rule)
+  c.setLineDash([5, 5])
+  box(c, 87, 871, 906, 204, 8, 'transparent', '#B68B4699')
+  c.setLineDash([])
+  for (const x of [76, 1004]) {
+    circle(c, x, 973, 14, paper)
+    const start = x === 76 ? -Math.PI / 2 : Math.PI / 2
+    c.beginPath()
+    c.arc(x, 973, 14, start, start + Math.PI)
+    c.strokeStyle = rule
+    c.stroke()
+  }
+  text(c, 'ITEMIZED CARE IMPACT CONTRIBUTION', 117, 903, '800 16px ' + sans, accent, 'left', 624, 1.5)
+  text(c, 'RM ' + tier.amount_myr + '  ·  ' + share.title, 117, 946, 'bold 37px ' + serif, ink, 'left', 620)
+  c.font = '500 21px ' + sans
+  let row = '', y = 982
+  for (const word of share.description.split(' ')) {
+    const next = row ? row + ' ' + word : word
+    if (c.measureText(next).width > 611) {
+      text(c, row, 117, y, c.font, '#26231F')
+      y += 28
+      row = word
+    } else row = next
+  }
+  text(c, row, 117, y, c.font, '#26231F')
+  const dedication = (receipt ? 'Issued for ' : 'Preview for ') + (design.name.trim() || 'Your Pet') + ' & ' + twin.display_name
+  text(c, dedication + '  ·  ' + date, 117, 1053, 'italic 19px ' + serif, muted, 'left', 617)
+
+  c.save()
+  c.translate(865, 973)
+  c.rotate(-.14)
+  const stamp = receipt ? accent : '#796E5F'
+  circle(c, 0, 0, 84, card, stamp, 3.5)
+  c.setLineDash([4, 4])
+  circle(c, 0, 0, 75, card, stamp)
+  c.setLineDash([])
+  text(c, 'MALAYSIA', 0, -43, '800 13px ' + sans, stamp, 'center', 100, 2)
+  text(c, receipt ? 'CARE IMPACT' : 'PREVIEW STAMP', 0, -24, '800 12px ' + sans, stamp, 'center', 125, 1)
+  text(c, 'RM ' + tier.amount_myr, 0, 10, 'bold 34px ' + serif, stamp, 'center')
+  line(c, -48, 21, 48, 21, stamp)
+  text(c, receipt ? share.stamp : 'LOCKED DRAFT', 0, 43, '800 13px ' + sans, stamp, 'center', 112, 1)
+  c.restore()
+}
+
+function proceeds(c: Ctx, { tier, receipt }: Design) {
+  const parts = allocation(tier)
+  const colors = [ink, gold, accent]
+  const labels = ['Shelter care · meals, vet & TNR', 'Platform & matching', 'Gateway estimate']
+  const paid = receipt && [receipt.shelter_share_myr, receipt.platform_share_myr, receipt.gateway_est_myr]
+  text(c, 'TRANSPARENT PROCEEDS SPLIT', 76, 1127, '800 17px ' + sans, ink, 'left', 485, 1.4)
+  text(c, 'RM ' + tier.amount_myr.toFixed(2) + ' total  ·  simulated allocation', 1004, 1127,
+    '600 16px ' + sans, muted, 'right')
+  c.save()
+  box(c, 76, 1142, 928, 24, 12, ink)
+  c.clip()
+  let x = 76
+  parts.forEach(({ pct }, i) => {
+    c.fillStyle = colors[i]
+    const width = 928 * pct / 100
+    c.fillRect(x, 1142, width, 24)
+    if (i) line(c, x, 1142, x, 1166, card)
+    x += width
+  })
+  c.restore()
+  parts.forEach(({ pct, amount }, i) => {
+    const col = [76, 460, 756][i]
+    box(c, col, 1187, 15, 15, 3, colors[i])
+    text(c, pct + '% · RM ' + (paid?.[i] ?? amount).toFixed(2), col + 25, 1202, 'bold 23px ' + serif, ink)
+    text(c, labels[i], col + 25, 1227, '500 17px ' + sans, muted)
+  })
+  line(c, 76, 1248, 1004, 1248)
+  text(c, 'PawSpark · Photos stay on your device', 76, 1279, '550 16px ' + sans, muted)
+  text(c, receipt ? 'COLLECTIBLE HD EDITION' : 'PREVIEW · SPONSOR TO UNLOCK HD', 1004, 1279,
+    '800 15px ' + sans, receipt ? gold : accent, 'right', 530, 1)
+}
+
+function watermark(c: Ctx) {
+  c.save()
+  c.beginPath()
+  c.rect(50, 50, W - 100, H - 100)
+  c.clip()
+  c.translate(W / 2, H / 2)
+  c.rotate(-.46)
+  c.globalAlpha = .11
+  for (let i = -4; i <= 4; i++) for (let j = -2; j <= 2; j++) {
+    text(c, 'PAWSPARK PREVIEW  ·  UNLOCK HD', j * 575 + (i % 2) * 200, i * 192,
+      '800 30px ' + sans, ink, 'center')
+  }
+  c.restore()
+  box(c, 361, 30, 358, 36, 18, ink)
+  text(c, 'FREE PREVIEW · WATERMARKED', 540, 53, '800 15px ' + sans, card, 'center', 330, 1.25)
 }
 
 export async function drawCard(canvas: HTMLCanvasElement, design: Design, hd = false) {
-  const { photo, twin, smart, color, unlocked } = design
-  const { paper, ink } = themes[color]
   const portrait = new Image()
-  portrait.src = petImage(twin)
-  await Promise.all([portrait.decode(), document.fonts.load('1000 60px "Nunito Variable"')])
-  const scale = hd ? 6 : 3
-  canvas.width = 320 * scale
-  canvas.height = 400 * scale
-  const ctx = canvas.getContext('2d')!
-  ctx.scale(scale, scale)
-  ctx.lineJoin = ctx.lineCap = 'round'
-  const navy = '#23213c'
-  const rounded = (x: number, y: number, w: number, h: number, r: number, fill: string) => {
-    ctx.beginPath()
-    ctx.roundRect(x, y, w, h, r)
-    ctx.fillStyle = fill
-    ctx.fill()
-  }
-  const shape = (d: string, fill: string, stroke?: string, width = 1) => {
-    const path = new Path2D(d)
-    ctx.fillStyle = fill
-    ctx.fill(path)
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(path) }
-  }
-  function star(x: number, y: number, size: number, fill: string) {
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.scale(size, size)
-    shape('M0 -12 Q2 -2 10 0 Q2 2 0 12 Q-2 2 -10 0 Q-2 -2 0 -12', fill)
-    ctx.restore()
-  }
-  function paw(x: number, y: number, size: number, fill: string) {
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.scale(size, size)
-    ctx.rotate(-.25)
-    ctx.fillStyle = fill
-    for (const [a, b, angle] of [[-7, 0, -.38], [-2.6, -4, -.05], [2.6, -4, .05], [7, 0, .38]]) {
-      ctx.beginPath()
-      ctx.ellipse(a, b, 2, 2.8, angle, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    shape('M-6 6 C-6 3 -2 0 0 0 C2 0 6 3 6 6 S2 8 0 8 S-6 9 -6 6', fill)
-    ctx.restore()
-  }
-
-  rounded(0, 0, 320, 400, 24, '#fffef9')
-  rounded(6, 6, 308, 388, 19, paper)
-  const { image } = photo
-  const crop = cropBox(image.naturalWidth, image.naturalHeight, photo.attention, smart)
-  ctx.save()
-  rounded(16, 16, 288, 288, 13, '#fff')
-  ctx.clip()
-  ctx.drawImage(image, crop.x, crop.y, crop.size, crop.size, 16, 16, 288, 288)
-  const shadow = ctx.createLinearGradient(0, 16, 0, 90)
-  shadow.addColorStop(0, 'rgba(21,20,47,.23)')
-  shadow.addColorStop(1, 'transparent')
-  ctx.fillStyle = shadow
-  ctx.fillRect(16, 16, 288, 90)
-  ctx.restore()
-
-  paw(39, 38, 1, 'white')
-  ctx.fillStyle = 'white'
-  ctx.font = '1000 14px "Nunito Variable"'
-  ctx.fillText('PawSpark', 52, 43)
-  star(267, 60, 1.25, '#fff')
-  star(281, 44, .6, paper)
-  star(42, 197, 1, '#fff')
-  star(59, 213, .65, paper)
-  shape('M59 99 Q43 89 40 94 Q37 100 59 99 M65 91 Q53 73 51 79 Q49 84 65 91', 'white')
-
-  // Curved paper edge, seal and hand-drawn accents.
-  shape('M12 279 C81 259 209 301 308 260 V331 H12Z', paper)
-  ctx.save()
-  ctx.translate(263, 267)
-  ctx.rotate(.16)
-  ctx.beginPath()
-  for (let i = 0; i < 32; i++) {
-    const a = i * Math.PI / 16
-    const radius = i % 2 ? 29 : 35
-    ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius)
-  }
-  ctx.closePath()
-  ctx.strokeStyle = '#fff'
-  ctx.lineWidth = 6
-  ctx.stroke()
-  ctx.fillStyle = unlocked ? '#26886d' : '#fe7059'
-  ctx.fill()
-  if (unlocked) shape('M-12 0 L-3 9 L13 -10', 'transparent', 'white', 6)
-  else shape('M0 14 C-3 11 -17 2 -16 -6 C-15 -15 -6 -16 0 -9 C6 -16 15 -15 16 -6 C17 2 4 11 0 14', 'white')
-  ctx.restore()
-
-  const name = design.name.trim() || 'My pet'
-  ctx.textAlign = 'center'
-  ctx.font = '1000 53px "Nunito Variable"'
-  ctx.fillStyle = navy
-  ctx.fillText(name, 160, 333, 210)
-  star(38, 314, .84, ink)
-  star(282, 340, .8, ink)
-  const label = 'Twin with ' + twin.display_name
-  ctx.font = '900 16px "Nunito Variable"'
-  const length = Math.min(182, ctx.measureText(label).width)
-  const cx = 160 - length / 2 - 11
-  rounded(cx - 15, 346, 30, 30, 15, 'white')
-  ctx.save()
-  rounded(cx - 13, 348, 26, 26, 13, '#fff')
-  ctx.clip()
-  const side = Math.min(portrait.width, portrait.height)
-  ctx.drawImage(portrait, (portrait.width - side) / 2, (portrait.height - side) / 2, side, side, cx - 13, 348, 26, 26)
-  ctx.restore()
-  ctx.fillStyle = navy
-  ctx.fillText(label, 179, 367, 182)
-  ctx.font = '900 8px "Nunito Variable"'
-  ctx.fillStyle = 'rgba(35,33,60,.60)'
-  ctx.fillText(unlocked ? 'CARE IMPACT  •  SIMULATED' : 'P A W C A R D   /   P R E V I E W', 160, 387)
+  portrait.src = petImage(design.twin)
+  await Promise.all([portrait.decode(), document.fonts.load('700 19px ' + sans)])
+  canvas.width = hd ? 1920 : 960
+  canvas.height = hd ? 2400 : 1200
+  const c = canvas.getContext('2d')!
+  c.scale(canvas.width / W, canvas.height / H)
+  c.imageSmoothingQuality = 'high'
+  const paper = themes[design.color].paper
+  const when = design.receipt ? new Date(design.receipt.timestamp_utc) : new Date()
+  const date = when.toLocaleDateString('en-MY', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' })
+  const { code } = regionFor(design.twin.state_name)
+  const id = design.twin.pet_id.replace(/[^a-z0-9]/gi, '').toUpperCase()
+  frame(c, paper, !!design.receipt)
+  header(c, 'MY-' + code + '-' + date.slice(-4) + '-' + id)
+  mount(c, design, design.photo.image, true)
+  mount(c, design, portrait, false)
+  insights(c, design)
+  ticket(c, design, date, paper)
+  proceeds(c, design)
+  if (!design.receipt) watermark(c)
 }
 
 export async function exportCard(design: Design) {
-  if (!design.unlocked) return
+  if (!design.receipt) return
   const canvas = document.createElement('canvas')
   await drawCard(canvas, design, true)
   const link = document.createElement('a')
-  link.download = 'PawSpark-' + (design.name.trim() || 'PawCard') + '.png'
+  link.download = 'PawSpark-' + (design.name.trim() || 'PawCard') + '-RM' + design.tier.amount_myr + '.png'
   link.href = canvas.toDataURL('image/png')
   link.click()
 }
