@@ -1,0 +1,283 @@
+{
+  "contract_version": "1.0.0",
+  "project": "pawspark-petfinder-ai-fur-good",
+  "currency": {
+    "primary": "MYR",
+    "symbol": "RM",
+    "fx_usd_per_myr": 0.225,
+    "tiers": [
+      {
+        "id": "meals_week",
+        "label": "1 Week of Shelter Meals",
+        "amount_myr": 10,
+        "amount_usd": 2.25,
+        "unlocks": ["hd_pawcard", "twin_badge"]
+      },
+      {
+        "id": "vax_deworm",
+        "label": "Vaccination & Deworming Care",
+        "amount_myr": 25,
+        "amount_usd": 5.60,
+        "unlocks": ["hd_pawcard", "twin_badge", "care_certificate", "sponsor_match_boost"]
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Spay / Neuter & Recovery Pack",
+        "amount_myr": 50,
+        "amount_usd": 11.25,
+        "unlocks": ["hd_pawcard", "twin_badge", "care_certificate", "sponsor_match_boost", "shelter_spotlight"]
+      }
+    ],
+    "payment_methods_simulated": ["FPX Online Banking (MY)", "DuitNow QR (MY)", "Card / Stripe Sandbox"],
+    "allocation_split": {
+      "shelter_or_rescuer_pct": 90,
+      "petfinder_platform_ops_pct": 8,
+      "payment_gateway_est_pct": 2
+    }
+  },
+  "malaysia_states": [
+    {"id": 41326, "name": "Selangor"},
+    {"id": 41401, "name": "Kuala Lumpur"},
+    {"id": 41327, "name": "Pulau Pinang"},
+    {"id": 41336, "name": "Johor"},
+    {"id": 41330, "name": "Perak"},
+    {"id": 41332, "name": "Negeri Sembilan"},
+    {"id": 41324, "name": "Melaka"},
+    {"id": 41335, "name": "Pahang"},
+    {"id": 41325, "name": "Kedah"},
+    {"id": 41361, "name": "Terengganu"},
+    {"id": 41345, "name": "Sabah"},
+    {"id": 41342, "name": "Sarawak"},
+    {"id": 41367, "name": "Kelantan"},
+    {"id": 41334, "name": "Perlis"},
+    {"id": 41415, "name": "Labuan"}
+  ],
+  "models": {
+    "model_1_vision_onnx": {
+      "artifact_path": "web/public/models/vision_int8.onnx",
+      "max_size_mb": 12.0,
+      "runtime": ["webgpu", "wasm"],
+      "input": {
+        "name": "image",
+        "dtype": "float32",
+        "shape": [1, 3, 224, 224],
+        "layout": "NCHW",
+        "color_space": "RGB",
+        "pixel_range": [0.0, 1.0],
+        "normalize_mean": [0.485, 0.456, 0.406],
+        "normalize_std": [0.229, 0.224, 0.225]
+      },
+      "outputs": {
+        "pawpularity": {
+          "dtype": "float32",
+          "shape": [1, 1],
+          "postprocess": "clamp(value * 100.0, 1.0, 100.0)"
+        },
+        "composition_logits": {
+          "dtype": "float32",
+          "shape": [1, 12],
+          "postprocess": "sigmoid",
+          "flag_names": [
+            "Subject Focus",
+            "Eyes",
+            "Face",
+            "Near",
+            "Action",
+            "Accessory",
+            "Group",
+            "Collage",
+            "Human",
+            "Occlusion",
+            "Info",
+            "Blur"
+          ],
+          "positive_flags": ["Subject Focus", "Eyes", "Face", "Near"],
+          "warning_flags": ["Blur", "Occlusion", "Collage", "Info"]
+        },
+        "embedding": {
+          "dtype": "float32",
+          "shape": [1, 128],
+          "normalized": "L2"
+        },
+        "saliency_grid": {
+          "dtype": "float32",
+          "shape": [1, 7, 7],
+          "description": "Normalized spatial attention map for client-side smart-crop suggestion"
+        }
+      }
+    },
+    "model_2_rescue_twin_index": {
+      "binary_path": "web/public/models/twin_index_int8.bin",
+      "metadata_path": "web/public/models/twin_catalog.json",
+      "embedding_dim": 128,
+      "quantization": "int8_symmetric_per_vector",
+      "scale_field": "emb_scale",
+      "catalog_record_schema": {
+        "pet_id": "string",
+        "display_name": "string",
+        "species": "Dog | Cat",
+        "breed_label": "string",
+        "age_months": "number",
+        "state_id": "integer",
+        "state_name": "string",
+        "rescuer_type": "Shelter | Individual Rescuer",
+        "vaccinated": "1=Yes | 2=No | 3=Not Sure",
+        "dewormed": "1=Yes | 2=No | 3=Not Sure",
+        "sterilized": "1=Yes | 2=No | 3=Not Sure",
+        "health": "1=Healthy | 2=Minor Injury | 3=Serious Injury",
+        "unadopted_risk_p4": "number [0,1]",
+        "care_goal_myr": "integer",
+        "care_raised_myr": "integer",
+        "pawpularity_score": "number [1,100]",
+        "emb_index": "integer",
+        "emb_scale": "number",
+        "avatar_svg_seed": "string"
+      },
+      "ranking_formula": "0.55 * cosine_sim + 0.35 * unadopted_risk_p4 + 0.10 * (1.0 - min(1.0, care_raised_myr / max(1, care_goal_myr)))"
+    },
+    "model_3_adoption_risk_lgbm": {
+      "artifact_path": "web/public/models/adoption_lgbm.json",
+      "max_size_mb": 2.5,
+      "task": "binary_calibrated_p_unadopted_100d",
+      "target_definition": "1 if AdoptionSpeed == 4 (unadopted after 100 days) else 0",
+      "validation_scheme": "5-fold GroupKFold(groups=RescuerID)",
+      "calibration": {
+        "method": "isotonic_piecewise_linear",
+        "knots_x": "array<float>",
+        "knots_y": "array<float>"
+      },
+      "feature_order": [
+        "Type",
+        "Age",
+        "Breed1",
+        "Breed2",
+        "Gender",
+        "Color1",
+        "Color2",
+        "Color3",
+        "MaturitySize",
+        "FurLength",
+        "Vaccinated",
+        "Dewormed",
+        "Sterilized",
+        "Health",
+        "Quantity",
+        "Fee",
+        "State",
+        "VideoAmt",
+        "PhotoAmt",
+        "desc_char_len",
+        "desc_word_count",
+        "desc_sentiment_score",
+        "desc_sentiment_magnitude",
+        "is_free",
+        "is_mixed_breed",
+        "medical_unmet_count",
+        "pawpularity_est",
+        "blur_prob",
+        "eyes_prob",
+        "face_prob"
+      ],
+      "care_budget_rules_myr": {
+        "base_monthly_food_dog": 95,
+        "base_monthly_food_cat": 65,
+        "vaccination_needed": 60,
+        "deworming_needed": 25,
+        "sterilization_dog": 180,
+        "sterilization_cat": 120,
+        "minor_injury_vet": 150,
+        "serious_injury_vet": 450
+      },
+      "output_schema": {
+        "raw_prob_p4": "float [0,1]",
+        "calibrated_prob_p4": "float [0,1]",
+        "risk_tier": "LOW (<0.20) | MODERATE (0.20-0.40) | HIGH (>0.40)",
+        "expected_shelter_days": "integer",
+        "itemized_care_goal_myr": [
+          {"item": "string", "amount_myr": "integer", "reason": "string"}
+        ],
+        "top_risk_factors": [
+          {"feature": "string", "contribution": "float", "action_tip": "string"}
+        ]
+      }
+    },
+    "model_4_fraud_shield": {
+      "artifact_path": "web/public/models/fraud_lgbm.json",
+      "max_size_mb": 0.5,
+      "runtime": ["cloudflare_worker", "browser"],
+      "feature_order": [
+        "requests_last_60s",
+        "requests_last_10m",
+        "inter_arrival_cv",
+        "session_duration_sec",
+        "pointer_events_count",
+        "unique_referrals_per_ip_24h",
+        "image_dhash_min_hamming",
+        "desc_duplicate_jaccard",
+        "pledge_amount_zscore",
+        "is_headless_ua"
+      ],
+      "thresholds": {
+        "allow_lt": 0.35,
+        "step_up_verify_range": [0.35, 0.70],
+        "block_gte": 0.70
+      },
+      "image_dhash": {
+        "bits": 64,
+        "duplicate_hamming_threshold": 6
+      }
+    }
+  },
+  "worker_api": {
+    "base_path": "/api/v1",
+    "endpoints": [
+      {
+        "method": "POST",
+        "path": "/api/v1/pledges/simulate",
+        "request": {
+          "pet_id": "string",
+          "tier_id": "string",
+          "amount_myr": "number",
+          "payment_method": "string",
+          "referral_code": "string | null",
+          "telemetry": "model_4_fraud_shield.feature_order object"
+        },
+        "response": {
+          "pledge_id": "string",
+          "status": "approved | challenged | blocked",
+          "fraud_score": "float [0,1]",
+          "sponsor_match_myr": "number",
+          "receipt": {
+            "shelter_share_myr": "number",
+            "platform_share_myr": "number",
+            "gateway_est_myr": "number",
+            "timestamp_utc": "ISO8601"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/listings/check-duplicate",
+        "request": {
+          "dhash_hex": "16-char hex string",
+          "desc_shingles": "array<string>"
+        },
+        "response": {
+          "is_duplicate": "boolean",
+          "min_hamming": "integer",
+          "matched_pet_id": "string | null"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/metrics/impact",
+        "response": {
+          "total_simulated_myr": "number",
+          "high_risk_pets_funded": "integer",
+          "blocked_bot_attempts": "integer",
+          "avg_client_inference_ms": "number"
+        }
+      }
+    ]
+  }
+}

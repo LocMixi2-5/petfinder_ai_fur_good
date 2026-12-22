@@ -1,0 +1,45 @@
+# Competition data & raw assets (NEVER commit Competition Data to public repo)
+data/
+raw_data/
+datasets/
+kaggle_input/
+*.csv
+*.parquet
+*.feather
+*.zip
+*.tar.gz
+*.7z
+
+# Keep exported web artifacts and contract JSONs explicitly allowed
+!contracts/*.json
+!web/public/models/*.json
+!web/public/models/*.onnx
+!web/public/models/*.bin
+
+# Secrets & credentials
+.env
+.env.*
+kaggle.json
+*.pem
+*.key
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Node / Web / Cloudflare Wrangler
+node_modules/
+dist/
+build/
+.wrangler/
+.dev.vars
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
