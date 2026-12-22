@@ -193,15 +193,36 @@
     "python_vs_js_max_diff": 3.885780586188048e-16
   },
   "model_4_fraud": {
+    "version": "v2_adversarial_hardened",
     "roc_auc": 0.9986,
-    "pr_auc": 0.9919,
-    "brier": 0.0018,
-    "frozen_cutoff_realized_fpr": 0.002,
-    "frozen_cutoff_realized_recall": 0.9992,
-    "policy_0_70_fpr": 0.0019,
-    "policy_0_70_tpr": 0.9988,
-    "browser_json_kb": 108.6,
-    "python_vs_js_max_diff": 5.551115123125783e-17
+    "pr_auc": 0.9939,
+    "brier": 0.0034,
+    "frozen_cutoff_realized_fpr": 0.0082,
+    "frozen_cutoff_realized_recall": 0.9976,
+    "policy_0_70_fpr": 0.0023,
+    "policy_0_70_tpr": 0.9929,
+    "policy_0_35_challenge_fpr": 0.0028,
+    "per_regime_block_recall_0_70": {
+      "full_bot": 1.0,
+      "spoof_burst": 0.9983,
+      "ref_sybil": 0.9722,
+      "scam_photo": 0.9967
+    },
+    "per_regime_flag_recall_0_35": {
+      "full_bot": 1.0,
+      "spoof_burst": 0.9983,
+      "ref_sybil": 0.9789,
+      "scam_photo": 0.9978
+    },
+    "browser_json_kb": 174.2,
+    "python_vs_js_max_diff": 1.5612511283791264e-17,
+    "probe_scores": {
+      "legit_human": 0.005,
+      "spoof_rate_burst_only": 0.995,
+      "slow_referral_sybil": 0.995,
+      "stolen_photo_scam": 0.995,
+      "full_bot_burst": 0.995
+    }
   },
   "experiment_a_allocation_200seeds": [
     {
