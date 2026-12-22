@@ -211,3 +211,24 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
+PawSpark Rescue Twin Demo Portrait Attributions (Zero PetFinder.my competition data)
+All images below are verified CC0 or CC-BY open-licensed photographs sourced via Wikimedia Commons API:
+
+- web/public/pets/kopi.jpg (Dog 'Kopi') | License: CC BY 2.0 | Author: Shixart1985 | Source: https://commons.wikimedia.org/wiki/File:A_cheerful_brown_dog_with_a_wagging_tongue.jpg
+- web/public/pets/koko.jpg (Dog 'Koko') | License: CC BY 4.0 | Author: Clowee14 | Source: https://commons.wikimedia.org/wiki/File:Petit_chien_russe.jpg
+- web/public/pets/boba.jpg (Dog 'Boba') | License: CC0 | Author: Gerardolagunes | Source: https://commons.wikimedia.org/wiki/File:Gerardo_Doggies_chuchu_rusti_coco_Max_Buddy_alarmy_in_Levelland_20260825_100814_(31).jpg
+- web/public/pets/satay.jpg (Dog 'Satay') | License: CC0 | Author: Jsw618 | Source: https://commons.wikimedia.org/wiki/File:Stray_dog_in_Arecibo,_PR.jpg
+- web/public/pets/pandan.jpg (Dog 'Pandan') | License: CC BY 4.0 | Author: Kaviya Sakthivel | Source: https://commons.wikimedia.org/wiki/File:%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%E0%AE%AA%E0%AF%8D_%E0%AE%AA%E0%AE%BF%E0%AE%B0%E0%AE%BE%E0%AE%A3%E0%AE%BF%E0%AE%AF%E0%AE%BE%E0%AE%95_%E0%AE%B5%E0%AE%B3%E0%AE%B0%E0%AF%8D%E0%AE%95%E0%AF%8D%E0%AE%95%E0%AE%AA%E0%AF%8D%E0%AE%AA%E0%AE%9F%E0%AF%81%E0%AE%AE%E0%AF%8D_%E0%AE%85%E0%AE%B4%E0%AE%95%E0%AE%BE%E0%AE%A9_%E0%AE%9A%E0%AE%BF%E0%AE%B1%E0%AF%81_%E0%AE%A8%E0%AE%BE%E0%AE%AF%E0%AF%8D.jpg
+- web/public/pets/ciku.jpg (Dog 'Ciku') | License: CC0 | Author: FernandoBo | Source: https://commons.wikimedia.org/wiki/File:Viralata_at_the_beach.jpg
+- web/public/pets/bintang.jpg (Dog 'Bintang') | License: CC0 | Author: Sctpck04 | Source: https://commons.wikimedia.org/wiki/File:Catahoula_brown_%26_tan_male.jpg
+- web/public/pets/tehtarik.jpg (Dog 'Teh Tarik') | License: CC0 | Author: Gerardolagunes | Source: https://commons.wikimedia.org/wiki/File:Gerardo_Doggies_chuchu_rusti_coco_Max_Buddy_alarmy_in_Levelland_20260825_100814_(9).jpg
+- web/public/pets/roti.jpg (Dog 'Roti') | License: CC0 | Author: Bia.ab | Source: https://commons.wikimedia.org/wiki/File:Doggg.jpg
+- web/public/pets/kuih.jpg (Cat 'Kuih') | License: CC0 | Author: 1ntldev | Source: https://commons.wikimedia.org/wiki/File:A_cat_in_Zelenogradsk.jpg
+- web/public/pets/oyen.jpg (Cat 'Oyen') | License: CC0 | Author: Alexandra | Source: https://commons.wikimedia.org/wiki/File:Cat-1044750.jpg
+- web/public/pets/kaya.jpg (Cat 'Kaya') | License: CC0 | Author: ErikaGuetti | Source: https://commons.wikimedia.org/wiki/File:Cat_Siames_Happy.jpg
+- web/public/pets/seri.jpg (Cat 'Seri') | License: CC0 | Author: AdinaVoicu | Source: https://commons.wikimedia.org/wiki/File:Tabby_cat_with_blue_eyes-3336579.jpg
+- web/public/pets/mocha.jpg (Cat 'Mocha') | License: CC0 | Author: KaiBorgeest | Source: https://commons.wikimedia.org/wiki/File:Cat_playing_guard.jpg
+- web/public/pets/abu.jpg (Cat 'Abu') | License: CC0 | Author: Asabae2752 | Source: https://commons.wikimedia.org/wiki/File:Cat_Scratching.jpg
+- web/public/pets/cinnamon.jpg (Cat 'Cinnamon') | License: CC0 | Author: MBaikovets | Source: https://commons.wikimedia.org/wiki/File:Disgusted_cat.jpg
+- web/public/pets/santan.jpg (Cat 'Santan') | License: CC0 | Author: Asabae2752 | Source: https://commons.wikimedia.org/wiki/File:Cat_in_front_of_grass.jpg
+- web/public/pets/belang.jpg (Cat 'Belang') | License: CC0 | Author: Joselodos | Source: https://commons.wikimedia.org/wiki/File:Cat_among_the_rocks.jpg

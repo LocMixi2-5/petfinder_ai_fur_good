@@ -1,5 +1,5 @@
 import type { InferenceSession } from 'onnxruntime-web'
-import { artifactUrl, vision, clamp } from './core/contract'
+import { artifactUrl, twins, vision, clamp } from './core/contract'
 import { postprocess, preprocess, mockVision, type Analysis } from './core/vision'
 import { dHash } from './core/shield'
 import { petImage, type Pet } from './core/twins'
@@ -17,7 +17,9 @@ function readPixels(image: HTMLImageElement, w: number, h: number) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
-  const ctx = canvas.getContext('2d')!
+  // This scratch canvas is read back immediately. Keep preprocessing on
+  // the CPU to avoid GPU readback stalls and inconsistent resampling.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, w, h)
   ctx.drawImage(image, 0, 0, w, h)
@@ -39,19 +41,78 @@ async function getModel() {
   return file
 }
 
-let weights: ReturnType<typeof getModel> | undefined
+// The fallback flag moved from GPUAdapter to GPUAdapterInfo. Some software
+// adapters expose only a renderer name, even when the flag says false.
+type Adapter = {
+  isFallbackAdapter?: boolean
+  info?: { isFallbackAdapter?: boolean; vendor?: string; architecture?: string; device?: string; description?: string }
+}
+type GPU = { requestAdapter(): Promise<Adapter | null> }
+
+function isSoftware({ info, isFallbackAdapter }: Adapter) {
+  const renderer = [info?.vendor, info?.architecture, info?.device, info?.description].join(' ')
+  return info?.isFallbackAdapter || isFallbackAdapter ||
+    /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render|\bwarp\b|\bcpu\b/i.test(renderer)
+}
+
+export async function hardwareAdapter(gpu?: GPU, timeoutMs = 250) {
+  if (!gpu) return null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const adapter = await Promise.race([
+      gpu.requestAdapter(),
+      new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), timeoutMs) }),
+    ])
+    if (!adapter || isSoftware(adapter)) return null
+    return (adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter) === false ? adapter : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+interface Runtime {
+  ort: typeof import('onnxruntime-web')
+  file: Uint8Array
+  provider: 'webgpu' | 'wasm'
+}
+
+async function loadRuntime(): Promise<Runtime | null> {
+  const [file, adapter] = await Promise.all([
+    getModel(), hardwareAdapter((navigator as Navigator & { gpu?: GPU }).gpu),
+  ])
+  if (!file) return null
+  if (adapter) {
+    try {
+      const ort = await import('onnxruntime-web/webgpu')
+      ort.env.webgpu.adapter = adapter
+      return { ort, file, provider: 'webgpu' }
+    } catch { /* The smaller CPU runtime can still run the same weights. */ }
+  }
+  return { ort: await import('onnxruntime-web/wasm'), file, provider: 'wasm' }
+}
+
+let runtime: ReturnType<typeof loadRuntime> | undefined
 let session: InferenceSession | undefined
-let provider = 'gpu' in navigator && navigator.gpu ? 'webgpu' : 'wasm'
 let queue = Promise.resolve()
 
 async function infer(rgba: Uint8ClampedArray) {
-  const file = await (weights ??= getModel())
-  if (!file) return { ...mockVision(rgba), engine: 'Demo model' }
-  const ort = await import('onnxruntime-web/webgpu')
+  const backend = await (runtime ??= loadRuntime())
+  if (!backend) return { ...mockVision(rgba), engine: 'Demo model' }
+  const { ort, file } = backend
   ort.env.wasm.numThreads = 1
   const tensor = new ort.Tensor('float32', preprocess(rgba), vision.input.shape)
-  async function run() {
-    session ??= await ort.InferenceSession.create(file!, { executionProviders: [provider] })
+  async function run(provider: Runtime['provider']) {
+    if (!session) {
+      session = await ort.InferenceSession.create(file, { executionProviders: [provider] })
+      // ORT's native WebGPU backend can select its own device after the
+      // initial adapter check. Inspect it before dispatching the first run.
+      if (provider === 'webgpu') {
+        const device = await ort.env.webgpu.device as { adapterInfo?: Adapter['info'] } | undefined
+        if (device?.adapterInfo && isSoftware({ info: device.adapterInfo })) throw new Error('Software WebGPU device')
+      }
+    }
     const start = performance.now()
     const result = await session.run({ [vision.input.name]: tensor })
     const runMs = performance.now() - start
@@ -61,14 +122,14 @@ async function infer(rgba: Uint8ClampedArray) {
       if (t?.type !== spec.dtype || t.dims.join() !== spec.shape.join()) throw new Error('Model shape mismatch')
       arrays[name] = t.data as Float32Array
     }
-    return { ...postprocess(arrays), runMs, engine: provider === 'wasm' ? 'WASM' : 'WebGPU' }
+    return { ...postprocess(arrays), runMs, engine: provider === 'webgpu' ? 'WebGPU' : 'WASM' }
   }
-  try { return await run() } catch (e) {
-    if (provider === 'wasm') throw e
+  try { return await run(backend.provider) } catch (e) {
+    if (backend.provider === 'wasm') throw e
     await session?.release().catch(() => {})
     session = undefined
-    provider = 'wasm'
-    return run()
+    backend.provider = 'wasm'
+    return run(backend.provider)
   }
 }
 
@@ -96,7 +157,9 @@ export function isDemo(engine: string) {
 }
 
 export async function loadCatalog(useDemo: boolean) {
-  const [vectors, metadata] = await Promise.all([fetch('/models/twin_index_int8.bin'), fetch('/models/twin_catalog.json')])
+  const [vectors, metadata] = await Promise.all([
+    fetch(artifactUrl(twins.binary_path)), fetch(artifactUrl(twins.metadata_path)),
+  ])
   if (!vectors.ok || !metadata.ok) throw new Error('Missing twin catalog')
   const buffer = await vectors.arrayBuffer()
   const index = new Int8Array(buffer)

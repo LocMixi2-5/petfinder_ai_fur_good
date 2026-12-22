@@ -8,17 +8,47 @@ import { preview } from '../web/node_modules/vite/dist/node/index.js'
 const require = createRequire(import.meta.url)
 const contract = require('../contracts/model_contract.json')
 const vision = contract.models.model_1_vision_onnx
+const twins = contract.models.model_2_rescue_twin_index
+const catalog = require('../' + twins.metadata_path)
+const index = await readFile(new URL('../' + twins.binary_path, import.meta.url))
 const modelPath = vision.artifact_path.replace(/^web\/public\//, '/')
 const weights = await readFile(new URL('../' + vision.artifact_path, import.meta.url))
 const uploads = ['luna', 'sunny', 'tofu', 'biscuit', 'milo']
 
-async function verifyVision(probe, engine) {
-  // Observe actual GPU work as well as the app's engine label. A successful
-  // session on the wrong provider must fail this test.
-  await probe.addInitScript(useGPU => {
-    if (!useGPU) {
+async function verifyVision(probe, mode) {
+  const engine = mode === 'WebGPU integration' ? 'WebGPU' : 'WASM'
+  const assets = []
+  probe.on('request', r => assets.push(new URL(r.url()).pathname))
+  await probe.addInitScript(mode => {
+    // Each analyze() reads one 224 × 224 pixel buffer. Card rendering and
+    // portrait decoding should never cause extra model inputs.
+    window.modelInputs = 0
+    const readPixels = CanvasRenderingContext2D.prototype.getImageData
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+      if (args[2] === 224 && args[3] === 224) window.modelInputs++
+      return readPixels.apply(this, args)
+    }
+    if (mode === 'forced WASM') {
       Object.defineProperty(navigator, 'gpu', { value: undefined })
       return
+    }
+    window.adapterRequests = 0
+    const requestAdapter = GPU.prototype.requestAdapter
+    if (mode === 'WebGPU integration') {
+      // Exercise the WebGPU provider on a CPU-only host. Override only the
+      // reported metadata in this page, keeping actual inference and dispatch.
+      Object.defineProperty(GPUAdapterInfo.prototype, 'isFallbackAdapter', { get: () => false })
+      Object.defineProperty(GPUAdapterInfo.prototype, 'architecture', { get: () => 'test-gpu' })
+      // This test targets the provider, independent of the adapter discovery
+      // timeout already covered in the normal software-adapter and unit tests.
+      requestAdapter.call(navigator.gpu).then(adapter => { window.readyAdapter = adapter })
+    }
+    GPU.prototype.requestAdapter = async function (...args) {
+      window.adapterRequests++
+      const adapter = window.adapterRequests === 1 && window.readyAdapter
+        ? window.readyAdapter : await requestAdapter.apply(this, args)
+      window.adapterName = adapter?.info?.architecture
+      return adapter
     }
     window.dispatches = 0
     if (!window.GPUComputePassEncoder) return
@@ -28,14 +58,26 @@ async function verifyVision(probe, engine) {
       window.dispatches++
       return dispatch.apply(this, args)
     }
-  }, engine === 'WebGPU')
-  const [response] = await Promise.all([
+  }, mode)
+  if (mode === 'WebGPU integration') {
+    await probe.route('**/assets/index-*.js', async route => {
+      await probe.waitForFunction(() => !!window.readyAdapter)
+      await route.continue()
+    })
+  }
+  const [response, binary, metadata] = await Promise.all([
     probe.waitForResponse(r => r.url().endsWith('.onnx'), { timeout: 30000 }),
+    probe.waitForResponse(origin + twins.binary_path.replace('web/public', ''), { timeout: 120000 }),
+    probe.waitForResponse(origin + twins.metadata_path.replace('web/public', ''), { timeout: 120000 }),
     probe.goto(origin + '/?ref=browser'),
   ])
   assert.equal(response.url(), origin + modelPath)
   assert.equal(response.status(), 200)
   assert.ok((await response.body()).equals(weights), 'Preview must serve the installed ONNX weights')
+  assert.equal(index.length, 3072)
+  assert.ok((await binary.body()).equals(index))
+  assert.deepEqual(await metadata.json(), catalog)
+  await probe.locator('.twin-name').first().waitFor()
   const read = async () => {
     await probe.getByRole('button', { name: 'Upload photo', exact: true }).waitFor({ timeout: 120000 })
     const sample = await probe.locator('.privacy [data-engine]').evaluate(el => ({
@@ -51,11 +93,21 @@ async function verifyVision(probe, engine) {
   }
 
   const first = await read()
+  const adapterRequests = await probe.evaluate(() => window.adapterRequests ?? 0)
+  assert.equal(await probe.evaluate(() => window.modelInputs), 1, 'Catalog was re-embedded on startup')
+  if (mode === 'forced WASM') {
+    assert.equal(await probe.evaluate(() => typeof navigator.gpu), 'undefined')
+  } else {
+    await probe.waitForFunction(() => window.adapterName !== undefined)
+    if (mode === 'SwiftShader') assert.match(await probe.evaluate(() => window.adapterName), /swiftshader/i)
+  }
   if (engine === 'WebGPU') {
     assert.ok(first.dispatches > 0, 'No WebGPU computation observed')
-    const adapter = await probe.evaluate(async () => (await navigator.gpu.requestAdapter())?.info.architecture)
-    console.log('WebGPU adapter ·', adapter)
-  } else assert.equal(await probe.evaluate(() => typeof navigator.gpu), 'undefined')
+  } else {
+    assert.equal(first.dispatches, 0)
+    assert.equal(adapterRequests, mode === 'forced WASM' ? 0 : 1)
+    assert.ok(!assets.some(path => /ort\.webgpu|asyncify/.test(path)), 'Loaded the heavy WebGPU runtime')
+  }
   await probe.getByRole('button', { name: 'Photo insights' }).click()
   const flags = await probe.locator('.flag-grid b').allTextContents()
   assert.equal(flags.length, vision.outputs.composition_logits.flag_names.length)
@@ -70,10 +122,14 @@ async function verifyVision(probe, engine) {
     warm.push(sample)
   }
   const scores = warm.map(s => s.score)
+  const counters = await probe.evaluate(() => [window.modelInputs, window.adapterRequests ?? 0])
+  assert.deepEqual(counters, [uploads.length + 1, adapterRequests])
+  if (engine === 'WASM') assert.equal(warm.at(-1).dispatches, 0)
+  assert.equal(assets.filter(path => path === modelPath).length, 1)
   assert.equal(scores.at(-1), first.score)
   assert.ok(new Set(scores).size > 1, 'Uploaded photos must affect predictions')
   const median = metric => warm.map(s => s[metric]).sort((a,b) => a-b)[Math.floor(warm.length / 2)]
-  console.log('PASS · ' + engine + ' · ' + modelPath + ' · first analysis ' + first.analysis.toFixed(1)
+  console.log('PASS · ' + mode + ' → ' + engine + ' · ' + modelPath + ' · first analysis ' + first.analysis.toFixed(1)
     + ' ms (session.run ' + first.run.toFixed(1) + ' ms) · ' + warm.length + ' warm session.run samples ['
     + warm.map(s => s.run.toFixed(1)).join(', ') + '] ms · median ' + median('run').toFixed(1)
     + ' ms · warm analysis median ' + median('analysis').toFixed(1) + ' ms · scores ' + scores.join(', '))
@@ -91,6 +147,42 @@ page.setDefaultTimeout(8000)
 const button = name => page.getByRole('button', { name, exact: true })
 const visible = text => page.getByText(text).first().waitFor({ state: 'visible' })
 const card = page.locator('.stage .pawcard')
+async function verifyCatalog() {
+  const visitedStates = new Set()
+  const portraits = new Set()
+  const inputs = await page.evaluate(() => window.modelInputs)
+  for (const species of ['Cat', 'Dog']) {
+    await button(species).click()
+    await button('Change twin').click()
+    const pets = catalog.filter(p => p.species === species)
+    const choices = page.locator('dialog .choice img')
+    const filter = page.getByLabel('Filter by state')
+    const states = contract.malaysia_states.filter(s => pets.some(p => p.state_id === s.id))
+    assert.deepEqual(await filter.locator('option').allTextContents(), ['All states', ...states.map(s => s.name)])
+    const images = await choices.evaluateAll(list => Promise.all(list.map(async img => {
+      await img.decode()
+      return { src: img.getAttribute('src'), width: img.naturalWidth, height: img.naturalHeight }
+    })))
+    assert.equal(images.length, 12)
+    for (const { src, width, height } of images) {
+      assert.ok(width > 0 && height > 0, src)
+      portraits.add(src)
+    }
+    for (const state of states) {
+      await filter.selectOption(String(state.id))
+      const expected = pets.filter(p => p.state_id === state.id).map(p => '/pets/' + p.avatar_svg_seed + '.jpg')
+      const actual = await choices.evaluateAll(list => list.map(img => img.getAttribute('src')))
+      assert.deepEqual(actual.sort(), expected.sort(), species + ' · ' + state.name)
+      visitedStates.add(state.id)
+    }
+    await button('Close').click()
+  }
+  assert.equal(visitedStates.size, 12)
+  assert.equal(portraits.size, 24)
+  assert.equal(await page.evaluate(() => window.modelInputs), inputs)
+  console.log('PASS · 24 decoded portraits, 3,072-byte INT8 index, 12 state filters, zero re-embedding')
+}
+
 async function openTrainedTab(name, spec) {
   const url = origin + spec.artifact_path.replace(/^web\/public\//, '/')
   const [model] = await Promise.all([
@@ -150,7 +242,7 @@ function monitor(probe) {
 monitor(page)
 
 try {
-  const wasmScores = await verifyVision(page, 'WASM')
+  const wasmScores = await verifyVision(page, 'forced WASM')
   await button('How it works').click()
   const about = page.getByRole('dialog')
   for (const text of ['trained ONNX model', 'trained LightGBM model', 'demo profiles are fictional', 'payments are simulated']) {
@@ -158,7 +250,8 @@ try {
   }
   await button('Close').click()
   await verifyEdition(false)
-  assert.match(await card.getAttribute('aria-label'), /Milo with Sunny, Johor, Pawpularity/)
+  assert.match(await card.getAttribute('aria-label'), /Milo with Teh Tarik, Sabah, Pawpularity/)
+  await verifyCatalog()
   await snap('studio')
   await button('Photo insights').click()
   assert.equal(await page.locator('.flag-grid > div').count(), 12)
@@ -253,11 +346,15 @@ try {
 
   const gpu = await chromium.launch({ args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader'] })
   try {
-    const probe = await gpu.newPage()
-    monitor(probe)
-    await probe.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
-    const scores = await verifyVision(probe, 'WebGPU')
-    scores.forEach((score, i) => assert.ok(Math.abs(score - wasmScores[i]) <= 1, 'Backend score mismatch for ' + uploads[i]))
+    for (const mode of ['SwiftShader', 'WebGPU integration']) {
+      const probe = await gpu.newPage()
+      monitor(probe)
+      await probe.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
+      const scores = await verifyVision(probe, mode)
+      if (mode === 'SwiftShader') assert.deepEqual(scores, wasmScores)
+      else scores.forEach((score, i) => assert.ok(Math.abs(score - wasmScores[i]) <= 1, 'WebGPU score mismatch for ' + uploads[i]))
+      await probe.close()
+    }
   } finally { await gpu.close() }
   assert.deepEqual(errors, [])
 } catch (error) {

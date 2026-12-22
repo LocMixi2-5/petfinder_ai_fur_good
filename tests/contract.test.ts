@@ -34,9 +34,18 @@ const botBurst = {
   is_headless_ua: 1,
 }
 const borderline = {
-  ...telemetry, inter_arrival_cv: .6, pointer_events_count: 50, unique_referrals_per_ip_24h: 3,
-  image_dhash_min_hamming: 6, desc_duplicate_jaccard: .2,
+  ...telemetry, inter_arrival_cv: .6, pointer_events_count: 50,
+  image_dhash_min_hamming: 20, desc_duplicate_jaccard: .2,
 }
+// Exact columns and reference scores from the v2 training probes in
+// ml/train_fraud_v2.py and ml/metrics_summary.json.
+const probes = [
+  ['legit_human',           [1,  3, .72,  95, 65,  0, 32, .04,   0, 0], 'approved', .005],
+  ['spoof_rate_burst_only', [18,60, .65,  80, 55,  1, 31, .05,   0, 0], 'blocked',  .995],
+  ['slow_referral_sybil',   [2, 12, .20,  45, 25, 12, 30, .08, -.3, 0], 'blocked',  .995],
+  ['stolen_photo_scam',     [1,  3, .68, 110, 70,  1,  2, .78,  .5, 0], 'blocked',  .995],
+  ['full_bot_burst',        [24,90, .04, 1.5,  0, 14, 32, .05,  .1, 1], 'blocked',  .995],
+] as const
 const pledge = {
   pet_id: catalog.find(p => p.unadopted_risk_p4 > .4)!.pet_id, tier_id: 'vax_deworm', amount_myr: 25,
   payment_method: currency.payment_methods_simulated[0], referral_code: 'sample', telemetry,
@@ -290,23 +299,32 @@ function worker() {
       headers: { 'CF-Connecting-IP': ip, 'X-Inference-Ms': '32' } }), db, time)
   }
 }
-test('Worker applies the trained fraud model, approves legitimate pledges and blocks a bot burst', async () => {
-  assert.equal(fraudModel.demo, false)
-  const request = worker()
-  for (const [sample, expected] of [[telemetry, 'approved'], [botBurst, 'blocked']] as const) {
-    const response = await request(0, { ...pledge, telemetry: sample })
+for (const [name, row, expected, reference] of probes) {
+  const sample = Object.fromEntries(fraud.feature_order.map((key, i) => [key, row[i]]))
+  test('Model 4 v2 · ' + name + ' → ' + expected, () => {
+    assert.equal(fraudModel.demo, false)
+    assert.equal(row.length, fraud.feature_order.length)
+    const result = scoreFraud(sample, fraudModel)
+    assert.equal(result.status, expected)
+    close(result.fraud_score, reference)
+    assert.notEqual(result.fraud_score, predict(fraudModel, fraud.feature_order, sample).raw)
+  })
+
+  test('Worker v2 · ' + name + ' → ' + expected, async () => {
+    // Isolate each probe from previous requests, referrals, and photo checks.
+    const request = worker()
+    const response = await request(0, { ...pledge, referral_code: null, telemetry: sample })
     assert.equal(response.status, 200)
     const result = await response.json()
-    const score = predict(fraudModel, fraud.feature_order, sample)
-    assert.equal(result.fraud_score, score.calibrated)
-    assert.notEqual(result.fraud_score, score.raw)
+    close(result.fraud_score, reference)
     assert.equal(result.status, expected)
-    assert.equal(result.receipt.shelter_share_myr, expected === 'approved' ? 22.5 : 0)
-  }
-  const impact = await (await request(2)).json()
-  assert.equal(impact.total_simulated_myr, 25)
-  assert.equal(impact.blocked_bot_attempts, 1)
-})
+    const approved = expected === 'approved'
+    assert.equal(result.receipt.shelter_share_myr, approved ? 22.5 : 0)
+    const impact = await (await request(2)).json()
+    assert.equal(impact.total_simulated_myr, approved ? 25 : 0)
+    assert.equal(impact.blocked_bot_attempts, approved ? 0 : 1)
+  })
+}
 
 test('Worker returns contract receipts, deduplicates referrals, counts unique high risk pets and rejects price tampering', async () => {
   const request = worker()
