@@ -19,11 +19,11 @@ Open the local Vite URL. The development and preview servers run the same reques
 
 ## Models and assumptions
 
-The source of truth is [contract 1.0.0](../contracts/model_contract.json). All six rescue profiles and both shipped LightGBM fixtures are synthetic. The scores demonstrate the interface and carry no measured predictive accuracy.
+The source of truth is [contract 1.0.0](../contracts/model_contract.json). The app ships trained vision, adoption and fraud models and a matching Rescue Twin index. The six rescue profiles are fictional and all payments are simulated. The tests below verify execution and consistency. They do not measure predictive accuracy.
 
-1. Put the trained `vision_int8.onnx` in `web/public/models/` and reload. Rebuild for static hosting. Vision preprocessing is RGB, 224 × 224, NCHW with contract normalization. ORT loads on demand and retries on WASM if WebGPU fails. Without weights the deterministic fallback uses brightness, edge statistics and 8 × 8 luminance and chroma features. The UI identifies the engine, including an error fallback. This demo has no pet detector.
-2. Replace `twin_index_int8.bin` and `twin_catalog.json` together. The index has one signed 128-byte vector per row, with zero-based `emb_index` and a symmetric scale in the catalog. The demo portraits are `/pets/<avatar_svg_seed>.jpg`. When only the new ONNX model is installed, the browser re-embeds the bundled demo portraits once per session. For subsequent model changes regenerate the matching index. Ranking uses the 55/35/10 formula. The match badge displays cosine similarity, separate from the ranking score.
-3. Replace `adoption_lgbm.json` and `fraud_lgbm.json` with binary LightGBM dumps using `feature_names` in contract order, `tree_info[].tree_structure`, and `calibration` containing `method`, `knots_x` and `knots_y`. Preserve split and leaf counts for path-dependent Shapley contributions. Remove the demo flag or set it to false. Rebuild the Worker when the fraud model or catalog changes. The browser fetches both JSON models locally when needed.
+1. The contract’s `artifact_path` currently resolves to `/models/vision_fp16.onnx` with FP16 weights and FP32 compute. Preprocessing uses 224 × 224 RGB, NCHW and contract normalization. ONNX Runtime Web loads on demand and retries on WASM if WebGPU fails. The app labels the deterministic demo fallback if the weights are missing or inference fails.
+2. Regenerate `twin_index_int8.bin` and `twin_catalog.json` together when changing the vision model. Each row is a signed 128-byte vector, with zero-based `emb_index` and a symmetric scale in the catalog. The browser ranks the local portraits by 55% cosine similarity, 35% adoption delay risk and 10% unmet care needs. The match badge shows cosine similarity.
+3. The browser loads `adoption_lgbm.json` and `fraud_lgbm.json` on demand. Both trained exports use `demo: false`, contract feature order, tree counts for path-dependent Shapley contributions and piecewise linear isotonic calibration. The Worker bundles the fraud model and catalog. Rebuild it when either changes.
 4. Fresh descriptions use zeroes for unavailable sentiment. The budget is per pet. Food days are a planning proxy of `round(30 + 90 × calibrated probability)`. Unknown care history creates a provisional line item. Tier USD values follow the contract directly and care budgets use its exchange rate.
 
 ## Build and verification
@@ -31,13 +31,18 @@ The source of truth is [contract 1.0.0](../contracts/model_contract.json). All s
 ```sh
 npm --prefix web run build
 npm --prefix worker run build
+cd worker
+npx wrangler deploy --dry-run --outdir dist/dry-run
+cd ..
 npm --prefix tests test
 cd tests
 npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-The browser suite starts an isolated Vite preview of the build. It exercises the shipped fixtures, tests a real ONNX session with an in-memory graph and attempts software WebGPU where available. To regenerate **only the synthetic index** from the demo portraits, run `npx tsx demo-index.ts` from `tests/`. That utility replaces the index, catalog scales and demo index fingerprint.
+Playwright starts an isolated Vite preview and compares the served ONNX bytes with the installed file. Both forced WASM and WebGPU with Chromium’s SwiftShader software adapter must run. A missing adapter, demo fallback or absent GPU dispatch fails the suite. Timings cover the first photo and five warm uploads per engine. `session.run` times the model call. Analysis also includes pixel preparation, postprocessing and fingerprinting, plus model loading and session setup on the first photo. Both timers exclude image decoding.
+
+Keep `tests/demo-index.ts` for synthetic fixtures only. Running it would overwrite the trained index and catalog scales.
 
 For hosting, serve `web/dist` at the origin root and route `/api/v1/*` on that origin to the [Worker](../worker/README.md). Use HTTPS or localhost for Web Crypto, clipboard and WebGPU. The standalone script can be included in the body of a host listing.
 

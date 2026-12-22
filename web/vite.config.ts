@@ -3,15 +3,17 @@ import react from '@vitejs/plugin-react'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { handle, type Store } from '../worker/src/api'
+import { artifactUrl, vision } from './src/core/contract'
 
 // The dev/preview adapter shares all scoring, validation and response logic with
 // the deployed Worker. Only its storage lifetime and IP source differ.
-function mount(server: { middlewares: Connect.Server }) {
+function mount(server: { middlewares: Connect.Server; config: { publicDir: string } }) {
+  const visionUrl = artifactUrl(vision.artifact_path)
   const data = new Map()
   const db: Store = { async get(key) { return data.get(key) }, async put(key, value) { data.set(key, value) } }
   let queue = Promise.resolve()
   server.middlewares.use(async (req, res, next) => {
-    if (req.url === '/models/vision_int8.onnx' && !existsSync('public/models/vision_int8.onnx')) {
+    if (req.url === visionUrl && !existsSync(resolve(server.config.publicDir, '.' + visionUrl))) {
       res.writeHead(204).end()
       return
     }

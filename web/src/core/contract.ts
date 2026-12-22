@@ -8,6 +8,7 @@ export const {
   model_4_fraud_shield: fraud,
 } = contract.models
 
+export const artifactUrl = (path: string) => path.replace(/^web\/public\//, '/')
 export const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value))
 export const sigmoid = (value: number) => 1 / (1 + Math.exp(-value))
 export const usd = (myr: number) => (Math.round(myr * currency.fx_usd_per_myr * 100) / 100).toFixed(2)

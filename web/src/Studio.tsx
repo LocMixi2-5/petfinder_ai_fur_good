@@ -204,7 +204,9 @@ export function Studio() {
     </section>
     <div className="privacy">
       <span><ShieldCheck size={16}/>Photo stays on your device</span>
-      {photo && <span><Sparkles size={15}/>{photo.engine} · {Math.round(photo.ms)} ms</span>}
+      {photo && <span data-engine={photo.engine} data-run-ms={photo.runMs} data-analysis-ms={photo.ms}>
+        <Sparkles size={15}/>{photo.engine} · {Math.round(photo.ms)} ms
+      </span>}
       <span><LockKeyhole size={14}/>Simulated payments only</span>
     </div>
     {dialog === 'preview' && design && <Modal title="PawCard preview" close={close} wide><Preview design={design}/></Modal>}

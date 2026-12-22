@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Crop, Upload, X } from 'lucide-react'
 import { analyze, type Photo } from './photos'
+import { artifactUrl } from './core/contract'
 import { cropBox, mountCrop } from './core/vision'
 import type { Model } from './core/trees'
 
@@ -8,7 +9,7 @@ export function useModel(spec: { artifact_path: string; feature_order: string[];
   const [model, setModel] = useState<Model>()
   const [error, setError] = useState('')
   useEffect(() => {
-    const url = spec.artifact_path.replace('web/public', '')
+    const url = artifactUrl(spec.artifact_path)
     fetch(url).then(async response => {
       const buf = await response.arrayBuffer()
       if (!response.ok || buf.byteLength > spec.max_size_mb * 1024 ** 2) throw new Error()
