@@ -54,7 +54,8 @@
   ],
   "models": {
     "model_1_vision_onnx": {
-      "artifact_path": "web/public/models/vision_int8.onnx",
+      "artifact_path": "web/public/models/vision_fp16.onnx",
+      "weight_storage": "float16_weights_float32_compute",
       "max_size_mb": 12.0,
       "runtime": ["webgpu", "wasm"],
       "input": {

@@ -65,15 +65,15 @@ def eval_lgbm_json(model: dict, order: list[str], features: dict[str, float]) ->
 
 def main() -> int:
     contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
-    onnx_path = MODELS_DIR / "vision_int8.onnx"
-    adopt_path = MODELS_DIR / "adoption_lgbm.json"
-    catalog_path = MODELS_DIR / "twin_catalog.json"
-    index_path = MODELS_DIR / "twin_index_int8.bin"
+    onnx_path = ROOT / contract["models"]["model_1_vision_onnx"]["artifact_path"]
+    adopt_path = ROOT / contract["models"]["model_3_adoption_risk_lgbm"]["artifact_path"]
+    catalog_path = ROOT / contract["models"]["model_2_rescue_twin_index"]["metadata_path"]
+    index_path = ROOT / contract["models"]["model_2_rescue_twin_index"]["binary_path"]
 
     if not onnx_path.is_file():
-        raise FileNotFoundError(f"Missing {onnx_path}. Download vision_int8.onnx from Kaggle exports first.")
+        raise FileNotFoundError(f"Missing {onnx_path}. Pack vision_fp16.onnx first.")
     if not adopt_path.is_file():
-        raise FileNotFoundError(f"Missing {adopt_path}. Download adoption_lgbm.json from Kaggle exports first.")
+        raise FileNotFoundError(f"Missing {adopt_path}. Export adoption_lgbm.json first.")
 
     sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     adopt_model = json.loads(adopt_path.read_text(encoding="utf-8"))

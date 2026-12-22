@@ -1,0 +1,298 @@
+{
+  "contract_version": "1.0.0",
+  "data_audit": {
+    "pawpularity_rows": 9912,
+    "adoption_rows": 14993,
+    "paw_dup_clusters_h6": 47,
+    "paw_dup_images_h6": 126,
+    "dhash_jpeg75_crop10_tpr_at_6": 0.275,
+    "dhash_distinct_fpr_at_6": 0.0,
+    "sentiment_coverage_pct": 96.32,
+    "post_adoption_phrase_hits": 115
+  },
+  "model_1_vision": {
+    "metadata_baselines": {
+      "fold_mean": {
+        "rmse": 20.5966,
+        "spearman": -0.0322
+      },
+      "ridge_12flags": {
+        "rmse": 20.6087,
+        "spearman": 0.0084
+      },
+      "lgbm_12flags": {
+        "rmse": 20.6033,
+        "spearman": 0.0227
+      }
+    },
+    "teacher_convnext_small": {
+      "backbone": "convnext_small.fb_in22k_ft_in1k",
+      "oof_rmse": 18.8329,
+      "fold_rmse_mean": 18.8311,
+      "fold_rmse_std": 0.3555,
+      "oof_spearman": 0.4115,
+      "oof_flag_macro_auc": 0.8617
+    },
+    "student_mobilenetv3_nokd": {
+      "backbone": "mobilenetv3_large_100",
+      "oof_rmse": 20.0777,
+      "fold_rmse_mean": 20.0737,
+      "fold_rmse_std": 0.4794,
+      "oof_spearman": 0.3204,
+      "oof_flag_macro_auc": 0.8694
+    },
+    "student_mobilenetv3_kd": {
+      "backbone": "mobilenetv3_large_100",
+      "oof_rmse": 19.2438,
+      "fold_rmse_mean": 19.2386,
+      "fold_rmse_std": 0.52,
+      "oof_spearman": 0.3579,
+      "oof_flag_macro_auc": 0.8582
+    },
+    "onnx_quantization": {
+      "fp32_mb": 12.44,
+      "int8_mb": 3.32,
+      "fp32_cpu_ms_p50": 4.43,
+      "int8_cpu_ms_p50": 28.32,
+      "int8_cpu_ms_p95": 30.3,
+      "fp32_vs_int8_paw_mae": 8.5062,
+      "fp32_vs_int8_flags_prob_mae": 0.1002,
+      "fp32_vs_int8_emb_cosine": 0.9111,
+      "fp32_vs_int8_saliency_mae": 0.1029,
+      "int8_has_convinteger": true,
+      "deployed_variant": "vision_fp16.onnx (weight-only FP16 + FP32 compute)",
+      "fp16_mb": 6.25,
+      "fp16_has_convinteger": false,
+      "fp16_cpu_ms_p50_demo7": 2.84,
+      "fp32_vs_fp16_paw_mae_demo7": 0.02277,
+      "fp32_vs_fp16_flags_prob_mae_demo7": 8e-05,
+      "fp32_vs_fp16_emb_cosine_demo7": 1.0,
+      "fp32_vs_fp16_saliency_mae_demo7": 0.00017
+    }
+  },
+  "model_2_retrieval": {
+    "heldout_pets": 2933,
+    "int8_cosine_fidelity": 0.999953,
+    "species_p_at_5": 0.943,
+    "breed_p_at_5": 0.4553,
+    "color_p_at_5": 0.5407
+  },
+  "model_3_adoption": {
+    "nested_gkf_tab26": {
+      "name": "Nested GKF Tabular-26",
+      "n_features": 26,
+      "fixed_trees": 160,
+      "roc_auc": 0.7489,
+      "roc_auc_fold_std": 0.0083,
+      "roc_auc_zerosent_browser": 0.7485,
+      "roc_auc_zerosent_std": 0.011,
+      "pr_auc": 0.5303,
+      "brier_raw": 0.1693,
+      "brier_platt": 0.1692,
+      "brier_iso": 0.1695,
+      "brier_iso_zerosent": 0.1701,
+      "brier_iso_zerosent_std": 0.0109,
+      "ece_raw": 0.0135,
+      "ece_platt": 0.0075,
+      "ece_iso": 0.0041,
+      "ece_iso_zerosent": 0.0076,
+      "ece_iso_zerosent_std": 0.0149
+    },
+    "nested_gkf_multi30": {
+      "name": "Nested GKF Multimodal-30",
+      "n_features": 30,
+      "fixed_trees": 160,
+      "roc_auc": 0.7619,
+      "roc_auc_fold_std": 0.005,
+      "roc_auc_zerosent_browser": 0.7605,
+      "roc_auc_zerosent_std": 0.0077,
+      "pr_auc": 0.549,
+      "brier_raw": 0.1657,
+      "brier_platt": 0.1656,
+      "brier_iso": 0.1661,
+      "brier_iso_zerosent": 0.1664,
+      "brier_iso_zerosent_std": 0.0094,
+      "ece_raw": 0.0133,
+      "ece_platt": 0.0081,
+      "ece_iso": 0.0083,
+      "ece_iso_zerosent": 0.0064,
+      "ece_iso_zerosent_std": 0.0193
+    },
+    "nested_gkf_multi30_sentdrop": {
+      "name": "Nested GKF Multimodal-30 + 20% SentDrop",
+      "n_features": 30,
+      "fixed_trees": 160,
+      "roc_auc": 0.7614,
+      "roc_auc_fold_std": 0.0052,
+      "roc_auc_zerosent_browser": 0.7615,
+      "roc_auc_zerosent_std": 0.0057,
+      "pr_auc": 0.5483,
+      "brier_raw": 0.1658,
+      "brier_platt": 0.1657,
+      "brier_iso": 0.1661,
+      "brier_iso_zerosent": 0.166,
+      "brier_iso_zerosent_std": 0.009,
+      "ece_raw": 0.012,
+      "ece_platt": 0.0084,
+      "ece_iso": 0.0041,
+      "ece_iso_zerosent": 0.0038,
+      "ece_iso_zerosent_std": 0.0153
+    },
+    "ordinal_5class_qwk": 0.3946,
+    "subgroups": [
+      {
+        "subgroup": "Dogs",
+        "n": 8132,
+        "base_rate": 0.2969,
+        "roc_auc": 0.7693,
+        "brier": 0.1683,
+        "ece": 0.0097
+      },
+      {
+        "subgroup": "Cats",
+        "n": 6861,
+        "base_rate": 0.2599,
+        "roc_auc": 0.7476,
+        "brier": 0.1632,
+        "ece": 0.0092
+      },
+      {
+        "subgroup": "Puppies/Kittens (<=6m)",
+        "n": 10214,
+        "base_rate": 0.2192,
+        "roc_auc": 0.7343,
+        "brier": 0.1489,
+        "ece": 0.0027
+      },
+      {
+        "subgroup": "Adults (>6m)",
+        "n": 4779,
+        "base_rate": 0.4097,
+        "roc_auc": 0.7372,
+        "brier": 0.2024,
+        "ece": 0.0152
+      },
+      {
+        "subgroup": "Selangor/KL",
+        "n": 12559,
+        "base_rate": 0.2663,
+        "roc_auc": 0.7612,
+        "brier": 0.1613,
+        "ece": 0.0043
+      },
+      {
+        "subgroup": "Other Malaysia States",
+        "n": 2434,
+        "base_rate": 0.3505,
+        "roc_auc": 0.7476,
+        "brier": 0.1903,
+        "ece": 0.0391
+      }
+    ],
+    "browser_json_kb": 752.3,
+    "python_vs_js_max_diff": 3.885780586188048e-16
+  },
+  "model_4_fraud": {
+    "roc_auc": 0.9986,
+    "pr_auc": 0.9919,
+    "brier": 0.0018,
+    "frozen_cutoff_realized_fpr": 0.002,
+    "frozen_cutoff_realized_recall": 0.9992,
+    "policy_0_70_fpr": 0.0019,
+    "policy_0_70_tpr": 0.9988,
+    "browser_json_kb": 108.6,
+    "python_vs_js_max_diff": 5.551115123125783e-17
+  },
+  "experiment_a_allocation_200seeds": [
+    {
+      "policy": "naive_donate",
+      "hr_share_mean_pct": 17.29,
+      "hr_share_trial_p025_p975": [
+        2.58,
+        34.36
+      ],
+      "hr_cov_net25myr_pct": 2.29,
+      "gini_mean": 0.891,
+      "net_shelter_myr_fixed40": 740.97
+    },
+    {
+      "policy": "popularity_feed",
+      "hr_share_mean_pct": 18.88,
+      "hr_share_trial_p025_p975": [
+        5.91,
+        33.15
+      ],
+      "hr_cov_net25myr_pct": 2.2,
+      "gini_mean": 0.883,
+      "net_shelter_myr_fixed40": 740.97
+    },
+    {
+      "policy": "cosine_only_same_species",
+      "hr_share_mean_pct": 28.76,
+      "hr_share_trial_p025_p975": [
+        12.31,
+        49.4
+      ],
+      "hr_cov_net25myr_pct": 3.92,
+      "gini_mean": 0.884,
+      "net_shelter_myr_fixed40": 740.97
+    },
+    {
+      "policy": "pawspark_55_35_10",
+      "hr_share_mean_pct": 67.44,
+      "hr_share_trial_p025_p975": [
+        27.95,
+        94.64
+      ],
+      "hr_cov_net25myr_pct": 11.51,
+      "gini_mean": 0.956,
+      "net_shelter_myr_fixed40": 740.97
+    }
+  ],
+  "experiment_a_paired_fold_lift_vs_cosine_only": {
+    "mean_pct_pts": 38.68,
+    "std_pct_pts": 4.68,
+    "per_fold": [
+      45.8,
+      40.78,
+      36.34,
+      38.79,
+      31.7
+    ]
+  },
+  "experiment_b_unit_economics_1k": [
+    {
+      "scenario": "Conservative (1.5%)",
+      "expected_gifts_1k": 15.0,
+      "gross_myr_1k": 307.5,
+      "shelter_90pct_myr": 276.75,
+      "gateway_2pct_myr": 6.15,
+      "platform_8pct_myr": 24.6,
+      "inference_usd_1k": 0.0,
+      "hosting_usd_1k": 0.15,
+      "platform_net_after_hosting_myr": 23.93
+    },
+    {
+      "scenario": "Base (3.0%)",
+      "expected_gifts_1k": 30.0,
+      "gross_myr_1k": 615.0,
+      "shelter_90pct_myr": 553.5,
+      "gateway_2pct_myr": 12.3,
+      "platform_8pct_myr": 49.2,
+      "inference_usd_1k": 0.0,
+      "hosting_usd_1k": 0.15,
+      "platform_net_after_hosting_myr": 48.53
+    },
+    {
+      "scenario": "Optimistic (4.5%)",
+      "expected_gifts_1k": 45.0,
+      "gross_myr_1k": 922.5,
+      "shelter_90pct_myr": 830.25,
+      "gateway_2pct_myr": 18.45,
+      "platform_8pct_myr": 73.8,
+      "inference_usd_1k": 0.0,
+      "hosting_usd_1k": 0.15,
+      "platform_net_after_hosting_myr": 73.13
+    }
+  ]
+}

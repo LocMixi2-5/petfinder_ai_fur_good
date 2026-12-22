@@ -12,12 +12,12 @@
     "dewormed": 1,
     "sterilized": 2,
     "health": 1,
-    "unadopted_risk_p4": 0.78,
+    "unadopted_risk_p4": 0.2409,
     "care_goal_myr": 350,
     "care_raised_myr": 105,
-    "pawpularity_score": 76,
+    "pawpularity_score": 68.4,
     "emb_index": 0,
-    "emb_scale": 0.001552227209872148,
+    "emb_scale": 0.0024372128051097,
     "avatar_svg_seed": "biscuit"
   },
   {
@@ -33,12 +33,12 @@
     "dewormed": 1,
     "sterilized": 2,
     "health": 1,
-    "unadopted_risk_p4": 0.51,
+    "unadopted_risk_p4": 0.6633,
     "care_goal_myr": 475,
     "care_raised_myr": 190,
-    "pawpularity_score": 66,
+    "pawpularity_score": 34.8,
     "emb_index": 1,
-    "emb_scale": 0.0016353936411264375,
+    "emb_scale": 0.002816557414888397,
     "avatar_svg_seed": "sunny"
   },
   {
@@ -54,12 +54,12 @@
     "dewormed": 1,
     "sterilized": 2,
     "health": 1,
-    "unadopted_risk_p4": 0.38,
+    "unadopted_risk_p4": 0.2959,
     "care_goal_myr": 275,
     "care_raised_myr": 110,
-    "pawpularity_score": 75,
+    "pawpularity_score": 68.8,
     "emb_index": 2,
-    "emb_scale": 0.0012502278399279738,
+    "emb_scale": 0.0026375602080127387,
     "avatar_svg_seed": "tofu"
   },
   {
@@ -75,12 +75,12 @@
     "dewormed": 1,
     "sterilized": 2,
     "health": 1,
-    "unadopted_risk_p4": 0.61,
+    "unadopted_risk_p4": 0.1802,
     "care_goal_myr": 300,
     "care_raised_myr": 90,
-    "pawpularity_score": 68,
+    "pawpularity_score": 53.9,
     "emb_index": 3,
-    "emb_scale": 0.0013377430636113085,
+    "emb_scale": 0.0030504392357323116,
     "avatar_svg_seed": "biscuitCat"
   },
   {
@@ -96,12 +96,12 @@
     "dewormed": 1,
     "sterilized": 2,
     "health": 1,
-    "unadopted_risk_p4": 0.72,
+    "unadopted_risk_p4": 0.4557,
     "care_goal_myr": 280,
     "care_raised_myr": 70,
-    "pawpularity_score": 87,
+    "pawpularity_score": 29.1,
     "emb_index": 4,
-    "emb_scale": 0.0013937453820010808,
+    "emb_scale": 0.003329065841013991,
     "avatar_svg_seed": "luna"
   },
   {
@@ -117,12 +117,12 @@
     "dewormed": 1,
     "sterilized": 2,
     "health": 1,
-    "unadopted_risk_p4": 0.39,
+    "unadopted_risk_p4": 0.2409,
     "care_goal_myr": 200,
     "care_raised_myr": 125,
-    "pawpularity_score": 82,
+    "pawpularity_score": 48.3,
     "emb_index": 5,
-    "emb_scale": 0.0013303805993297908,
+    "emb_scale": 0.003112991494456614,
     "avatar_svg_seed": "pepper"
   }
 ]
