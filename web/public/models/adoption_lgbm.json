@@ -1,0 +1,267 @@
+{
+  "demo": true,
+  "objective": "binary sigmoid:1",
+  "feature_names": [
+    "Type",
+    "Age",
+    "Breed1",
+    "Breed2",
+    "Gender",
+    "Color1",
+    "Color2",
+    "Color3",
+    "MaturitySize",
+    "FurLength",
+    "Vaccinated",
+    "Dewormed",
+    "Sterilized",
+    "Health",
+    "Quantity",
+    "Fee",
+    "State",
+    "VideoAmt",
+    "PhotoAmt",
+    "desc_char_len",
+    "desc_word_count",
+    "desc_sentiment_score",
+    "desc_sentiment_magnitude",
+    "is_free",
+    "is_mixed_breed",
+    "medical_unmet_count",
+    "pawpularity_est",
+    "blur_prob",
+    "eyes_prob",
+    "face_prob"
+  ],
+  "tree_info": [
+    {
+      "tree_structure": {
+        "leaf_value": -0.9,
+        "leaf_count": 100
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 1,
+        "threshold": 12,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": -0.34,
+          "leaf_count": 55
+        },
+        "right_child": {
+          "leaf_value": 0.28,
+          "leaf_count": 45
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 1,
+        "threshold": 48,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": 0,
+          "leaf_count": 80
+        },
+        "right_child": {
+          "leaf_value": 0.48,
+          "leaf_count": 20
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 25,
+        "threshold": 1,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": -0.22,
+          "leaf_count": 50
+        },
+        "right_child": {
+          "leaf_value": 0.44,
+          "leaf_count": 50
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 18,
+        "threshold": 2,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": 0.32,
+          "leaf_count": 30
+        },
+        "right_child": {
+          "leaf_value": -0.27,
+          "leaf_count": 70
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 20,
+        "threshold": 19,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": 0.28,
+          "leaf_count": 50
+        },
+        "right_child": {
+          "leaf_value": -0.25,
+          "leaf_count": 50
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 13,
+        "threshold": 1,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": -0.15,
+          "leaf_count": 80
+        },
+        "right_child": {
+          "leaf_value": 0.52,
+          "leaf_count": 20
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 15,
+        "threshold": 100,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": 0,
+          "leaf_count": 70
+        },
+        "right_child": {
+          "leaf_value": 0.21,
+          "leaf_count": 30
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 26,
+        "threshold": 65,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": 0.17,
+          "leaf_count": 50
+        },
+        "right_child": {
+          "leaf_value": -0.16,
+          "leaf_count": 50
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 27,
+        "threshold": 0.55,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": -0.05,
+          "leaf_count": 80
+        },
+        "right_child": {
+          "leaf_value": 0.33,
+          "leaf_count": 20
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 28,
+        "threshold": 0.5,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": 0.23,
+          "leaf_count": 30
+        },
+        "right_child": {
+          "leaf_value": -0.12,
+          "leaf_count": 70
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 14,
+        "threshold": 1,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": 0,
+          "leaf_count": 80
+        },
+        "right_child": {
+          "leaf_value": 0.25,
+          "leaf_count": 20
+        }
+      }
+    },
+    {
+      "tree_structure": {
+        "split_feature": 17,
+        "threshold": 0,
+        "decision_type": "<=",
+        "default_left": true,
+        "internal_count": 100,
+        "left_child": {
+          "leaf_value": 0,
+          "leaf_count": 90
+        },
+        "right_child": {
+          "leaf_value": -0.18,
+          "leaf_count": 10
+        }
+      }
+    }
+  ],
+  "calibration": {
+    "method": "isotonic_piecewise_linear",
+    "knots_x": [
+      0,
+      0.15,
+      0.35,
+      0.6,
+      0.8,
+      1
+    ],
+    "knots_y": [
+      0.02,
+      0.13,
+      0.31,
+      0.56,
+      0.78,
+      0.97
+    ]
+  }
+}

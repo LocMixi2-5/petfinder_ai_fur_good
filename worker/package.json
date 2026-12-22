@@ -1,0 +1,18 @@
+{
+  "name": "pawspark-worker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "tsc --noEmit && esbuild src/index.ts --format=esm --platform=browser --bundle --outfile=dist/index.js",
+    "test": "npm --prefix ../tests test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251118.0",
+    "wrangler": "^4.50.0",
+    "esbuild": "^0.27.0",
+    "typescript": "~5.9.3"
+  }
+}

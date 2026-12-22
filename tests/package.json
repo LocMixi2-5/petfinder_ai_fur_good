@@ -1,0 +1,14 @@
+{
+  "name": "pawspark-tests",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test *.test.ts",
+    "test:browser": "node browser.mjs"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.6",
+    "playwright": "^1.57.0"
+  }
+}
