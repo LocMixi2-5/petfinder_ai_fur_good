@@ -140,7 +140,8 @@ const web = fileURLToPath(new URL('../web/', import.meta.url))
 process.chdir(web)
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
-const browser = await chromium.launch()
+const launchOpts = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}
+const browser = await chromium.launch(launchOpts)
 const errors = []
 const page = await browser.newPage({ viewport: { width: 1360, height: 900 } })
 page.setDefaultTimeout(8000)
@@ -400,6 +401,7 @@ try {
   const risk = await page.locator('.big-value').textContent()
   await page.getByLabel('Health').selectOption({ label: 'Serious injury' })
   await visible('Vet care')
+  await page.getByLabel('Age in months').fill('84')
   assert.notEqual(await page.locator('.big-value').textContent(), risk)
   await page.locator('input[type=file]').last().setInputFiles('public/pets/tofu.jpg')
   await button('Upload photo').waitFor()
@@ -448,7 +450,7 @@ try {
   console.log('PASS · mobile layouts and drop-in iframe')
   await verifyRecovery()
 
-  const gpu = await chromium.launch({ args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader'] })
+  const gpu = await chromium.launch({ ...launchOpts, args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader'] })
   try {
     for (const mode of ['SwiftShader', 'WebGPU integration']) {
       const probe = await gpu.newPage()
