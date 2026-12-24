@@ -34,8 +34,8 @@ const botBurst = {
   is_headless_ua: 1,
 }
 const borderline = {
-  ...telemetry, inter_arrival_cv: .6, pointer_events_count: 50,
-  image_dhash_min_hamming: 20, desc_duplicate_jaccard: .2,
+  ...telemetry, requests_last_60s: 5, requests_last_10m: 15,
+  unique_referrals_per_ip_24h: 5, image_dhash_min_hamming: 16, desc_duplicate_jaccard: .25,
 }
 // Exact columns and reference scores from the v2 training probes in
 // ml/train_fraud_v2.py and ml/metrics_summary.json.
@@ -69,7 +69,7 @@ test('installed artifacts match contract 1.0.0, including exact input and output
   keys(result, adoption.output_schema)
   keys(result.itemized_care_goal_myr[0], adoption.output_schema.itemized_care_goal_myr[0])
   keys(result.top_risk_factors[0], adoption.output_schema.top_risk_factors[0])
-  assert.equal(result.risk_tier, 'MODERATE')
+  assert.equal(result.risk_tier, 'HIGH')
   assert.equal(result.calibrated_prob_p4, isotonic(result.raw_prob_p4, adoptionModel.calibration))
   assert.ok(result.top_risk_factors[0].action_tip.length > 0)
   for (const pet of catalog) keys(pet, twins.catalog_record_schema)

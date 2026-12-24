@@ -35,18 +35,88 @@ class ErrorBoundary extends Component<{ children: ReactNode }> {
   }
 }
 
+const deployedModels = [
+  { id: 'Model 1 · Vision ONNX', name: 'ConvNeXt-Atto (Multi-Teacher KD)', size: '6.74 MiB', where: 'Browser WASM / WebGPU',
+    metric: '18.77 RMSE · 0.890 12-flag AUC · 0.008 FP16 MAE' },
+  { id: 'Model 2 · Rescue Twin', name: 'INT8 Cosine + 55/35/10 Ranker', size: '3 KB', where: 'Browser',
+    metric: '95.9% Species P@5 · +40.0 pp high-risk lift' },
+  { id: 'Model 3 · Adoption Risk', name: '160-Tree LightGBM + TreeSHAP', size: '754 KB', where: 'Browser',
+    metric: '0.7646 Nested AUC · 0.4025 QWK · 0.0096 ECE' },
+  { id: 'Model 4 · Fraud Shield v2', name: '100-Tree LightGBM + 64-bit dHash', size: '182 KB', where: 'Cloudflare Edge Worker',
+    metric: '0.9996 AUC · 0.22% FPR at >=0.70 block' },
+]
+
+const convScenarios = [
+  { label: 'Conservative (1.5%)', rate: 0.015 },
+  { label: 'Base (3.0%)', rate: 0.030 },
+  { label: 'Optimistic (4.5%)', rate: 0.045 },
+]
+
 function Impact() {
   const [data, setData] = useState<Metrics>()
   const [error, setError] = useState('')
+  const [mau, setMau] = useState(1000)
+  const [scenario, setScenario] = useState(1)
   useEffect(() => { getMetrics().then(setData).catch(e => setError(e.message)) }, [])
-  if (error) return <ErrorText message={error}/>
-  return data ? <div className="stack">
-    <strong className="big-value"><span>{'RM ' + data.total_simulated_myr}</span></strong>
-    <p>Total test pledges before fees and extra referral gifts.</p>
-    <div className="row"><span>Sponsored pets likely to wait longer</span><b><span>{data.high_risk_pets_funded}</span></b></div>
-    <div className="row"><span>Blocked attempts</span><b><span>{data.blocked_bot_attempts}</span></b></div>
-    <div className="row"><span>Average photo check</span><b><span>{data.avg_client_inference_ms + ' ms'}</span></b></div>
-  </div> : <p>Loading simulated totals…</p>
+  const conv = convScenarios[scenario]
+  const gifts = Math.round(mau * conv.rate)
+  const gross = mau * conv.rate * 20.5
+  const shelter = gross * 0.90
+  const platform = gross * 0.08
+  const hostingUsd = (mau / 1000) * 0.15
+  const hostingMyr = hostingUsd / 0.225
+  const surplus = platform - hostingMyr
+  return <div className="stack">
+    <div className="note stack">
+      <h3>Live demo ledger</h3>
+      <ErrorText message={error}/>
+      <div className="contents">{data ? <div className="stack">
+        <strong className="big-value"><span>{'RM ' + data.total_simulated_myr}</span></strong>
+        <p>Total test pledges before fees and extra referral gifts.</p>
+        <div className="row"><span>Sponsored pets likely to wait longer</span><b><span>{data.high_risk_pets_funded}</span></b></div>
+        <div className="row"><span>Blocked attempts</span><b><span>{data.blocked_bot_attempts}</span></b></div>
+        <div className="row"><span>Average photo check</span><b><span>{data.avg_client_inference_ms + ' ms'}</span></b></div>
+      </div> : !error && <p>Loading simulated totals…</p>}</div>
+    </div>
+
+    <div className="stack">
+      <div className="row flex-wrap">
+        <h3>4 real AI models deployed</h3>
+        <span className="match"><span>7.67 MiB total · $0.00 ML inference</span></span>
+      </div>
+      <div className="model-grid">
+        {deployedModels.map(m => <div key={m.id} className="model-card">
+          <div className="row"><b><span>{m.id}</span></b><small><span>{m.size}</span></small></div>
+          <p><span>{m.name + ' · ' + m.where}</span></p>
+          <small><span>{m.metric}</span></small>
+        </div>)}
+      </div>
+    </div>
+
+    <div className="note stack econ-box">
+      <div className="row flex-wrap">
+        <h3>Unit economics calculator</h3>
+        <small><span>RM 20.50 mean gift · 90% shelter / 8% ops / 2% gateway</span></small>
+      </div>
+      <label>
+        <span>{'Monthly active users: ' + mau.toLocaleString('en-MY')}</span>
+        <input type="range" min={1000} max={50000} step={1000} value={mau}
+          onChange={e => setMau(+e.target.value)}/>
+      </label>
+      <div className="seg" role="group" aria-label="Conversion scenario">
+        {convScenarios.map((s, i) => <button key={s.label} aria-pressed={scenario === i} onClick={() => setScenario(i)}>
+          <span>{s.label}</span>
+        </button>)}
+      </div>
+      <div className="econ-grid">
+        <div className="row"><span>Expected gifts / month</span><b><span>{gifts.toLocaleString('en-MY')}</span></b></div>
+        <div className="row"><span>Direct to shelters (90%)</span><b className="text-emerald-700"><span>{'RM ' + shelter.toFixed(2)}</span></b></div>
+        <div className="row"><span>ML inference cost</span><b className="text-emerald-700"><span>$0.00</span></b></div>
+        <div className="row"><span>Scaled Cloudflare hosting</span><b><span>{'US$ ' + hostingUsd.toFixed(2) + ' (~RM ' + hostingMyr.toFixed(2) + ')'}</span></b></div>
+        <div className="row"><span>PetFinder net surplus (after hosting)</span><b className="violet"><span>{'RM ' + surplus.toFixed(2)}</span></b></div>
+      </div>
+    </div>
+  </div>
 }
 
 function App() {
@@ -74,7 +144,7 @@ function App() {
           {tabs.map(({ id, label, icon: Icon }) => <a key={id} href={'#' + id}
             aria-current={tab.id === id ? 'page' : undefined}><Icon size={18} strokeWidth={2.25}/><span>{label}</span></a>)}
         </nav>
-        <button className="btn secondary impact" onClick={() => setModal('impact')}><ChartNoAxesColumn size={18} strokeWidth={2.6}/><span>Impact</span></button>
+        <button className="btn secondary impact" onClick={() => setModal('impact')}><ChartNoAxesColumn size={18} strokeWidth={2.6}/><span>Impact &amp; AI</span></button>
       </div>
     </header>
     <main className="shell">
@@ -88,7 +158,7 @@ function App() {
       </div>
       {tabs.filter(t => visited.includes(t.id)).map(({ id, Page }) => <div key={id} hidden={tab.id !== id}><Page/></div>)}
     </main>
-    <div className="contents">{modal && <Modal title={modal === 'impact' ? 'Demo impact' : 'How PawSpark works'} close={() => setModal('')}>
+    <div className="contents">{modal && <Modal title={modal === 'impact' ? 'Impact, 4 AI Models & $0 Economics' : 'How PawSpark works'} wide={modal === 'impact'} close={() => setModal('')}>
       {modal === 'impact' ? <Impact/> : <div className="stack">
         <h3>Make a PawCard</h3>
         <p>Choose a JPG, PNG or WebP up to 15 MB. Your photo stays on your device. AI checks 12 photo details, suggests a crop and gives your photo a Pawpularity score out of 100.</p>

@@ -30,13 +30,14 @@ function Insights({ photo }: { photo: Photo }) {
       <div className="flag-grid">{flags.map(name => <div key={name} className={
         photo.flags[name] < .5 ? '' : warnings.includes(name) ? 'warning' : 'positive'
       }><span>{name}</span><b><span>{percent(photo.flags[name])}</span></b></div>)}</div>
-      <small><span>{photo.engine + ' · ' + Math.round(photo.ms) + ' ms'}</span></small>
+      <small><span>{'Model 1 · ConvNeXt-Atto FP16 ONNX (6.74 MiB) · ' + photo.engine + ' · ' + Math.round(photo.ms) + ' ms · $0 server'}</span></small>
     </div>}</div>
   </div>
 }
 
 function TwinDetails({ twin, gift = 0 }: { twin: Match; gift?: number }) {
   const raised = twin.care_raised_myr + gift
+  const careGap = clamp((twin.care_goal_myr - raised) / Math.max(1, twin.care_goal_myr))
   return <>
     <div className="flex items-center gap-4">
       <div className="avatar"><img src={petImage(twin)} alt={twin.display_name}/><span><Heart size={14} fill="currentColor"/></span></div>
@@ -49,11 +50,17 @@ function TwinDetails({ twin, gift = 0 }: { twin: Match; gift?: number }) {
         <p className="flex items-center gap-1 mt-1"><MapPin size={15}/><span>{twin.state_name + ', MY'}</span></p>
       </div>
     </div>
+    <div className="match-pills" aria-label="Why AI chose this rescue twin">
+      <span className="pill-visual"><span>{'Visual ' + percent(clamp(twin.similarity)) + ' (55%)'}</span></span>
+      <span className="pill-risk"><span>{'Wait risk ' + percent(twin.unadopted_risk_p4) + ' (35%)'}</span></span>
+      <span className="pill-gap"><span>{'Care gap ' + percent(careGap) + ' (10%)'}</span></span>
+    </div>
     <div className="funding">
       <div className="row"><span><b><span>{'RM ' + raised.toLocaleString('en-MY')}</span></b>
         <span>{' of RM ' + twin.care_goal_myr + ' raised'}</span></span>
         <strong><span>{percent(raised / twin.care_goal_myr)}</span></strong></div>
       <div className="meter"><div style={{ width: percent(clamp(raised / twin.care_goal_myr)) }}/></div>
+      <small className="mt-2"><span>Model 2 · 3 KB INT8 index · 24 rescues across 12 states</span></small>
     </div>
   </>
 }
@@ -111,6 +118,7 @@ export function Studio() {
   const [name, setName] = useState('Milo')
   const [species, setSpecies] = useState<Pet['species']>('Dog')
   const [smart, setSmart] = useState(true)
+  const [heatmap, setHeatmap] = useState(false)
   const [color, setColor] = useState(0)
   const [dialog, setDialog] = useState('')
   const [selected, setSelected] = useState('')
@@ -154,7 +162,8 @@ export function Studio() {
           </div>
           <ErrorText message={state.error}/>
           <div className="pet-form">
-            <Portrait photo={photo} smart={smart} toggle={() => setSmart(!smart)}/>
+            <Portrait photo={photo} smart={smart} toggle={() => setSmart(!smart)}
+              heatmap={heatmap} toggleHeatmap={() => setHeatmap(!heatmap)}/>
             <div className="fields">
               <label><span>Pet name</span><span className="relative block">
                 <input value={name} placeholder="My pet" maxLength={20} onChange={e => setName(e.target.value)}/>

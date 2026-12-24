@@ -65,9 +65,21 @@ main { padding:32px 0 42px }
 .pet-form { display:grid; gap:22px; grid-template-columns:36% minmax(0,1fr) }
 .portrait { position:relative; border-radius:16px; overflow:hidden; background:#f4f3f5; aspect-ratio:1; align-self:center }
 .portrait canvas { width:100% }
-.crop-control { position:absolute; bottom:10%; left:50%; transform:translateX(-50%); border-radius:99px; font-size:12px; gap:5px; white-space:nowrap; background:#181926ae; color:white; padding:6px 10px; backdrop-filter:blur(7px) }
-.crop-control:active:not(:disabled) { transform:translateX(-50%) }
-.crop-control[aria-pressed=false] { background:#23213990 }
+.portrait-controls { position:absolute; bottom:8px; left:6px; right:6px; display:flex; flex-wrap:wrap; justify-content:center; gap:5px }
+.crop-control { border-radius:99px; font-size:11px; gap:4px; white-space:nowrap; background:#181926be; color:white; padding:5px 8px; backdrop-filter:blur(7px) }
+.crop-control[aria-pressed=false] { background:#23213988 }
+.match-pills { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px }
+.match-pills > span { font-size:11.5px; font-weight:700; border-radius:99px; padding:4px 9px }
+.pill-visual { background:#e1f6ed; color:#18775d }
+.pill-risk { background:#f0e8ff; color:#6a42b8 }
+.pill-gap { background:#fff1e5; color:#a64329 }
+.model-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.model-card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:4px }
+.model-card b { font-size:13.5px; color:var(--ink) }
+.model-card p { font-size:12.5px; color:var(--ink) }
+.model-card small { font-size:12px }
+.econ-box input[type=range] { min-height:auto; padding:0; border:none; background:transparent; accent-color:var(--coral) }
+.econ-grid { display:flex; flex-direction:column; gap:7px; padding-top:4px; border-top:1px solid #e4e1ec }
 .fields { display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:3px 0 }
 label,legend { display:block; font-weight:700; font-size:14px }
 input,select,textarea,.seg { border-radius:11px; width:100%; margin-top:7px; background:white; font-weight:500; font-size:15px }
@@ -263,6 +275,7 @@ details[open] > summary svg { transform:rotate(180deg) }
   .listing-bar { font-size:13px; margin-bottom:4px; flex-wrap:wrap }
   .listing-bar .btn { font-size:12px; padding:0 10px }
   .flag-grid div { font-size:11px; gap:4px; padding:6px }
+  .model-grid { grid-template-columns:1fr }
 }
 @media(max-width:380px) {
   .preview-label svg,nav a svg,.seg svg,.score-label svg,.two-col h2 svg,.tint svg { display:none }

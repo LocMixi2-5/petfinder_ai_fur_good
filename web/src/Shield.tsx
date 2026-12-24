@@ -19,6 +19,7 @@ export function Shield() {
   const [duplicate, setDuplicate] = useState<Duplicate>()
   const [bot, setBot] = useState(false)
   const [result, setResult] = useState<Result>()
+  const [workerMs, setWorkerMs] = useState<number>()
   const [busy, setBusy] = useState<'photo' | 'checkout'>()
   const [error, setError] = useState<{ scan: boolean; message: string }>()
   const [sample, setSample] = useState(() => telemetry(10))
@@ -36,7 +37,10 @@ export function Shield() {
       } else {
         const signals = telemetry(10, duplicate?.min_hamming, bot)
         setSample(signals)
-        setResult(await simulate('biscuit', currency.tiers[0], currency.payment_methods_simulated[0], photo.ms, signals))
+        const t0 = performance.now()
+        const out = await simulate('biscuit', currency.tiers[0], currency.payment_methods_simulated[0], photo.ms, signals)
+        setWorkerMs(Math.max(1, Math.round(performance.now() - t0)))
+        setResult(out)
       }
     } catch (e) { setError({ scan, message: (e as Error).message }) }
     finally { setBusy(undefined) }
@@ -97,11 +101,12 @@ export function Shield() {
         <div className="contents">
           {result && <div role="status" className={'note verdict ' + (result.status === 'approved' ? 'clear' : 'caution')}>
             <b><span>{verdict(result.status, bot)}</span></b>
-            <p>{'Fraud risk: ' + percent(result.fraud_score)}</p>
+            <p><span>{'Fraud risk: ' + percent(result.fraud_score) + (workerMs ? ' · Edge Worker: ' + workerMs + ' ms' : '')}</span></p>
           </div>}
           <ErrorText message={error && !error.scan ? error.message : ''}/>
         </div>
         <small>We also check recent activity. A repeated photo or many quick requests can flag a normal donor.</small>
+        <small><span>Model 4 · 100-tree LightGBM + 64-bit dHash (Cloudflare Edge)</span></small>
         <ErrorText message={modelError}/>
         <details className="signals">
           <summary><span>Show 10 technical signals sent to AI</span><ChevronDown size={16}/></summary>

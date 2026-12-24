@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, Crop, Upload, X } from 'lucide-react'
+import { Check, Crop, Eye, Upload, X } from 'lucide-react'
 import { analyze, type Photo } from './photos'
 import { artifactUrl } from './core/contract'
 import { cropBox, mountCrop } from './core/vision'
@@ -52,8 +52,8 @@ export function UploadButton({ state, label = 'Upload photo' }: { state: ReturnT
   </>
 }
 
-export function Portrait({ photo, smart = false, toggle }: {
-  photo?: Photo; smart?: boolean; toggle?: () => void
+export function Portrait({ photo, smart = false, toggle, heatmap = false, toggleHeatmap }: {
+  photo?: Photo; smart?: boolean; toggle?: () => void; heatmap?: boolean; toggleHeatmap?: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -68,6 +68,33 @@ export function Portrait({ photo, smart = false, toggle }: {
     const top = h < side ? (h - side) / 2 : Math.max(0, Math.min(h - side, crop.y + (crop.h - side) / 2))
     ctx.clearRect(0, 0, 480, 480)
     ctx.drawImage(image, left, top, side, side, 0, 0, 480, 480)
+    if (heatmap && attention.length === 49) {
+      const heat = document.createElement('canvas')
+      heat.width = 7
+      heat.height = 7
+      const hctx = heat.getContext('2d')!
+      const imgData = hctx.createImageData(7, 7)
+      let maxV = 0.001
+      for (let i = 0; i < 49; i++) if (attention[i] > maxV) maxV = attention[i]
+      for (let i = 0; i < 49; i++) {
+        const v = Math.max(0, Math.min(1, attention[i] / maxV))
+        const p = i * 4
+        imgData.data[p] = 246
+        imgData.data[p + 1] = Math.round(90 + (1 - v) * 140)
+        imgData.data[p + 2] = Math.round(40 + (1 - v) * 50)
+        imgData.data[p + 3] = Math.round(Math.pow(v, 1.35) * 175)
+      }
+      hctx.putImageData(imgData, 0, 0)
+      ctx.save()
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+      const dx = -left / side * 480
+      const dy = -top / side * 480
+      const dw = w / side * 480
+      const dh = h / side * 480
+      ctx.drawImage(heat, dx, dy, dw, dh)
+      ctx.restore()
+    }
     if (!smart) return
     ctx.save()
     ctx.translate((crop.x - left) / side * 480, (crop.y - top) / side * 480)
@@ -86,12 +113,17 @@ export function Portrait({ photo, smart = false, toggle }: {
       ctx.rotate(Math.PI / 2)
     }
     ctx.restore()
-  }, [photo, smart])
+  }, [photo, smart, heatmap])
   return <div className="portrait">
     <canvas width={480} height={480} ref={canvas} aria-label="Pet photo" />
-    <div className="contents">{toggle && <button aria-pressed={smart} onClick={toggle} className="crop-control">
-      <Crop size={14}/><span>Smart crop</span><span className="contents">{smart && <Check size={13}/>}</span>
-    </button>}</div>
+    <div className="contents">{(toggle || toggleHeatmap) && <div className="portrait-controls">
+      <div className="contents">{toggle && <button aria-pressed={smart} onClick={toggle} className="crop-control">
+        <Crop size={13}/><span>Smart crop</span><span className="contents">{smart && <Check size={12}/>}</span>
+      </button>}</div>
+      <div className="contents">{toggleHeatmap && <button aria-pressed={heatmap} onClick={toggleHeatmap} className="crop-control">
+        <Eye size={13}/><span>AI attention</span><span className="contents">{heatmap && <Check size={12}/>}</span>
+      </button>}</div>
+    </div>}</div>
   </div>
 }
 

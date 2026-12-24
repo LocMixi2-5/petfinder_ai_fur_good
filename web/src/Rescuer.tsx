@@ -112,6 +112,7 @@ export function Rescuer({ embed = false }: { embed?: boolean }) {
               <span className="badge">{result.risk_tier + ' RISK'}</span></div>
             <div className="meter"><div style={{ width: percent(result.calibrated_prob_p4) }}/></div>
             <small>This is an estimate. Try editing the listing to see how it changes.</small>
+            <small><span>Model 3 · 160-tree LightGBM + Isotonic + exact TreeSHAP (in browser)</span></small>
             <div className="contents">{(model?.demo || (state.photo && isDemo(state.photo.engine))) &&
               <small>Demo mode is active.</small>}</div>
           </section>

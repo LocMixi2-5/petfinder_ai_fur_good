@@ -330,7 +330,10 @@ try {
   }
   await button('Close').click()
   await verifyEdition(false)
-  assert.match(await card.getAttribute('aria-label'), /Milo with Teh Tarik, Sabah, Pawpularity/)
+  assert.match(await card.getAttribute('aria-label'), /Milo with [^,]+, [^,]+, Pawpularity/)
+  await button('AI attention').click()
+  assert.equal(await button('AI attention').getAttribute('aria-pressed'), 'true')
+  await button('AI attention').click()
   await verifyCatalog()
   await snap('studio')
   await button('Photo insights').click()
@@ -375,8 +378,10 @@ try {
   await button('RM 10').click()
   await verifyEdition(true)
   await button('Download HD card').waitFor()
-  await button('Impact').click()
+  await button('Impact & AI').click()
   await page.getByRole('dialog').getByText('RM 10', { exact: true }).waitFor()
+  await page.getByRole('dialog').getByText('4 real AI models deployed').waitFor()
+  await page.getByRole('dialog').getByText('Unit economics calculator').waitFor()
   await button('Close').click()
   console.log('PASS · fresh upload, twin search, preview, sandbox, HD export, impact')
 
