@@ -39,6 +39,9 @@ build/
 .wrangler/
 .dev.vars
 
+# Local demo video recording outputs (kept out of git)
+demo_recording/
+
 # OS & Editor
 .DS_Store
 Thumbs.db
