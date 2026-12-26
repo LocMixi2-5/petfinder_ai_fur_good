@@ -1,0 +1,125 @@
+{
+  "contract_version": "2.0.0",
+  "params": {
+    "alpha_risk": 0.42,
+    "beta_progress": 0.25,
+    "gamma_completion_fraction": 0.2,
+    "delta_finish_bonus": 0.22,
+    "lambda_anti_starve": 1.25,
+    "eta_visual_sim_dedication": 0.18,
+    "eta_visual_sim_board": 0.0
+  },
+  "catalog_count": 48,
+  "score_checks": [
+    {
+      "pet_id": "rambutan",
+      "raised_myr": 135,
+      "completed_count": 2,
+      "active_milestone_id": "vaccination",
+      "active_remaining_myr": 10.0,
+      "active_progress": 0.8333333333,
+      "mmas_score_board_22_5": 0.2451038095,
+      "mmas_score_dedication_sim065_22_5": 0.3621038095
+    },
+    {
+      "pet_id": "sambal",
+      "raised_myr": 105,
+      "completed_count": 1,
+      "active_milestone_id": "vaccination",
+      "active_remaining_myr": 15.0,
+      "active_progress": 0.75,
+      "mmas_score_board_22_5": 0.3955706667,
+      "mmas_score_dedication_sim065_22_5": 0.5125706667
+    },
+    {
+      "pet_id": "rendang",
+      "raised_myr": 15,
+      "completed_count": 0,
+      "active_milestone_id": "deworming",
+      "active_remaining_myr": 10.0,
+      "active_progress": 0.6,
+      "mmas_score_board_22_5": 0.72267,
+      "mmas_score_dedication_sim065_22_5": 0.83967
+    },
+    {
+      "pet_id": "tehtarik",
+      "raised_myr": 60,
+      "completed_count": 1,
+      "active_milestone_id": "meals",
+      "active_remaining_myr": 25.0,
+      "active_progress": 0.5833333333,
+      "mmas_score_board_22_5": 0.2703854815,
+      "mmas_score_dedication_sim065_22_5": 0.3873854815
+    },
+    {
+      "pet_id": "biscuit",
+      "raised_myr": 105,
+      "completed_count": 1,
+      "active_milestone_id": "vaccination",
+      "active_remaining_myr": 15.0,
+      "active_progress": 0.75,
+      "mmas_score_board_22_5": 0.315304,
+      "mmas_score_dedication_sim065_22_5": 0.432304
+    }
+  ],
+  "spillover_rambutan_22_5_net": [
+    {
+      "pet_id": "rambutan",
+      "display_name": "Rambutan",
+      "state_name": "Perak",
+      "milestone_id": "vaccination",
+      "milestone_label": "Core Vaccination Dose",
+      "applied_myr": 10.0,
+      "completed_now": true,
+      "new_pet_raised_myr": 145.0
+    },
+    {
+      "pet_id": "bintang",
+      "display_name": "Bintang",
+      "state_name": "Negeri Sembilan",
+      "milestone_id": "meals",
+      "milestone_label": "Starter Shelter Meals",
+      "applied_myr": 10.0,
+      "completed_now": true,
+      "new_pet_raised_myr": 60.0
+    },
+    {
+      "pet_id": "tempe",
+      "display_name": "Tempe",
+      "state_name": "Melaka",
+      "milestone_id": "meals",
+      "milestone_label": "Starter Shelter Meals",
+      "applied_myr": 2.5,
+      "completed_now": false,
+      "new_pet_raised_myr": 37.5
+    }
+  ],
+  "csr_benchmark_2000_other_states": {
+    "budget_myr": 2000.0,
+    "net_shelter_92pct_myr": 1840.0,
+    "region_filter": "other_states",
+    "max_share_per_pet": 0.2,
+    "eligible_pets_count": 38,
+    "mmas": {
+      "completed_milestones": 44,
+      "high_risk_milestones": 25,
+      "unique_pets_supported": 34,
+      "high_risk_pets_supported": 20,
+      "care_days_funded": 1338,
+      "gini": 0.5555,
+      "stranded_myr": 140.0,
+      "overfunded_myr": 0.0
+    },
+    "baseline_static": {
+      "completed_milestones": 17,
+      "high_risk_milestones": 17,
+      "unique_pets_supported": 6,
+      "high_risk_pets_supported": 6,
+      "care_days_funded": 681,
+      "gini": 0.8731,
+      "stranded_myr": 1315.0,
+      "overfunded_myr": 0.0
+    },
+    "extra_milestones": 27
+  }
+}

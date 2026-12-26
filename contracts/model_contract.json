@@ -1,6 +1,9 @@
 {
-  "contract_version": "1.0.0",
-  "project": "pawspark-petfinder-ai-fur-good",
+  "contract_version": "2.0.0",
+  "project": "tajaekor-petfinder-ai-fur-good",
+  "brand": "TajaEkor",
+  "tagline": "Finish Every Care Milestone — $0 ML Inference Fundraising & CSR Engine for PetFinder.my",
+  "languages": ["en", "ms"],
   "currency": {
     "primary": "MYR",
     "symbol": "RM",
@@ -8,53 +11,108 @@
     "tiers": [
       {
         "id": "meals_week",
-        "label": "1 Week of Shelter Meals",
+        "label": "Shelter Meals Pack",
+        "label_ms": "Pek Makanan Haiwan",
         "amount_myr": 10,
         "amount_usd": 2.25,
-        "unlocks": ["hd_pawcard", "twin_badge"]
+        "unlocks": ["hd_certificate", "milestone_badge"]
       },
       {
         "id": "vax_deworm",
-        "label": "Vaccination & Deworming Care",
+        "label": "Vaccination & Deworming Share",
+        "label_ms": "Kongsi Vaksin & Ubat Cacing",
         "amount_myr": 25,
         "amount_usd": 5.60,
-        "unlocks": ["hd_pawcard", "twin_badge", "care_certificate", "sponsor_match_boost"]
+        "unlocks": ["hd_certificate", "milestone_badge", "csr_match_boost"]
       },
       {
         "id": "spay_neuter",
-        "label": "Spay / Neuter & Recovery Pack",
+        "label": "Spay / Neuter TNR Share",
+        "label_ms": "Kongsi Pemandulan (TNR)",
         "amount_myr": 50,
         "amount_usd": 11.25,
-        "unlocks": ["hd_pawcard", "twin_badge", "care_certificate", "sponsor_match_boost", "shelter_spotlight"]
+        "unlocks": ["hd_certificate", "milestone_badge", "csr_match_boost", "shelter_spotlight"]
       }
     ],
-    "payment_methods_simulated": ["FPX Online Banking (MY)", "DuitNow QR (MY)", "Card / Stripe Sandbox"],
+    "payment_methods_simulated": [
+      "FPX Online Banking (MY)",
+      "DuitNow QR (MY)",
+      "Card / Stripe Sandbox"
+    ],
     "allocation_split": {
       "shelter_or_rescuer_pct": 90,
       "petfinder_platform_ops_pct": 8,
       "payment_gateway_est_pct": 2
+    },
+    "csr_allocation_split": {
+      "shelter_or_rescuer_pct": 92,
+      "petfinder_platform_ops_pct": 8,
+      "payment_gateway_est_pct": 0
+    },
+    "default_csr_pool": {
+      "pool_id": "csr-my-finishline-01",
+      "sponsor_name": "Simulated Malaysia Pet-Care CSR Fund",
+      "initial_budget_myr": 5000,
+      "match_ratio": 1.0,
+      "max_match_per_pledge_myr": 25,
+      "focus_region": "all",
+      "focus_milestone_types": ["deworming", "meals", "vaccination", "spay_neuter", "vet_care"]
     }
   },
   "malaysia_states": [
-    {"id": 41326, "name": "Selangor"},
-    {"id": 41401, "name": "Kuala Lumpur"},
-    {"id": 41327, "name": "Pulau Pinang"},
-    {"id": 41336, "name": "Johor"},
-    {"id": 41330, "name": "Perak"},
-    {"id": 41332, "name": "Negeri Sembilan"},
-    {"id": 41324, "name": "Melaka"},
-    {"id": 41335, "name": "Pahang"},
-    {"id": 41325, "name": "Kedah"},
-    {"id": 41361, "name": "Terengganu"},
-    {"id": 41345, "name": "Sabah"},
-    {"id": 41342, "name": "Sarawak"},
-    {"id": 41367, "name": "Kelantan"},
-    {"id": 41334, "name": "Perlis"},
-    {"id": 41415, "name": "Labuan"}
+    {"id": 41326, "name": "Selangor", "region": "klang_valley"},
+    {"id": 41401, "name": "Kuala Lumpur", "region": "klang_valley"},
+    {"id": 41327, "name": "Pulau Pinang", "region": "other_states"},
+    {"id": 41336, "name": "Johor", "region": "other_states"},
+    {"id": 41330, "name": "Perak", "region": "other_states"},
+    {"id": 41332, "name": "Negeri Sembilan", "region": "other_states"},
+    {"id": 41324, "name": "Melaka", "region": "other_states"},
+    {"id": 41335, "name": "Pahang", "region": "other_states"},
+    {"id": 41325, "name": "Kedah", "region": "other_states"},
+    {"id": 41361, "name": "Terengganu", "region": "other_states"},
+    {"id": 41345, "name": "Sabah", "region": "other_states"},
+    {"id": 41342, "name": "Sarawak", "region": "other_states"},
+    {"id": 41367, "name": "Kelantan", "region": "other_states"},
+    {"id": 41334, "name": "Perlis", "region": "other_states"},
+    {"id": 41415, "name": "Labuan", "region": "other_states"}
   ],
   "models": {
+    "model_0_pet_ood_gate": {
+      "artifact_path": "web/public/models/pet_gate_fp16.onnx",
+      "backbone": "edgenext_xx_small.in1k",
+      "license": "MIT",
+      "weight_storage": "float16_weights_float32_compute",
+      "max_size_mb": 3.0,
+      "runtime": ["webgpu", "wasm"],
+      "input": {
+        "name": "image",
+        "dtype": "float32",
+        "shape": [1, 3, 224, 224],
+        "layout": "NCHW",
+        "color_space": "RGB",
+        "pixel_range": [0.0, 1.0],
+        "normalize_mean": [0.485, 0.456, 0.406],
+        "normalize_std": [0.229, 0.224, 0.225]
+      },
+      "outputs": {
+        "species_probs": {
+          "dtype": "float32",
+          "shape": [1, 3],
+          "postprocess": "already_softmax_summed",
+          "labels": ["dog", "cat", "non_pet"],
+          "imagenet_dog_indices": [151, 268],
+          "imagenet_cat_indices": [281, 285]
+        }
+      },
+      "thresholds": {
+        "accept_pet_prob_gte": 0.25,
+        "auto_species_rule": "Dog if dog_prob >= cat_prob else Cat"
+      }
+    },
     "model_1_vision_onnx": {
       "artifact_path": "web/public/models/vision_fp16.onnx",
+      "backbone": "convnext_atto.d2_in1k",
+      "license": "Apache-2.0",
       "weight_storage": "float16_weights_float32_compute",
       "max_size_mb": 12.0,
       "runtime": ["webgpu", "wasm"],
@@ -113,6 +171,78 @@
       "embedding_dim": 128,
       "quantization": "int8_symmetric_per_vector",
       "scale_field": "emb_scale",
+      "discrete_milestones_rules": [
+        {
+          "id": "deworming",
+          "label": "Deworming Treatment",
+          "label_ms": "Rawatan Ubat Cacing",
+          "condition": "dewormed != 1",
+          "cost_myr_dog": 25,
+          "cost_myr_cat": 25,
+          "care_days": 14
+        },
+        {
+          "id": "meals",
+          "label": "Starter Shelter Meals",
+          "label_ms": "Pek Makanan Permulaan",
+          "condition": "always",
+          "cost_myr_dog": 60,
+          "cost_myr_cat": 45,
+          "care_days": 21
+        },
+        {
+          "id": "vaccination",
+          "label": "Core Vaccination Dose",
+          "label_ms": "Dos Vaksin Teras",
+          "condition": "vaccinated != 1",
+          "cost_myr_dog": 60,
+          "cost_myr_cat": 60,
+          "care_days": 30
+        },
+        {
+          "id": "spay_neuter",
+          "label": "Subsidized Spay / Neuter (TNR)",
+          "label_ms": "Pemandulan Bersubsidi (TNR)",
+          "condition": "sterilized != 1",
+          "cost_myr_dog": 180,
+          "cost_myr_cat": 120,
+          "care_days": 60
+        },
+        {
+          "id": "vet_care",
+          "label": "Veterinary Injury Care",
+          "label_ms": "Rawatan Veterinar Kecederaan",
+          "condition": "health > 1",
+          "cost_myr_minor": 150,
+          "cost_myr_serious": 450,
+          "care_days_minor": 45,
+          "care_days_serious": 90
+        },
+        {
+          "id": "shelter_boarding",
+          "label": "Long-Stay Shelter Food & Care",
+          "label_ms": "Makanan & Jagaan Jangka Panjang",
+          "condition": "unadopted_risk_p4 >= 0.35",
+          "cost_myr_dog": 95,
+          "cost_myr_cat": 65,
+          "care_days": 30
+        }
+      ],
+      "mmas_allocation": {
+        "algorithm": "MMAS",
+        "full_name": "Milestone-Momentum + Cross-Milestone Anti-Starvation + Exact Spillover",
+        "formula": "((alpha_risk * unadopted_risk_p4 + beta_progress * active_milestone_progress + gamma_completion_fraction * min(1, net_gift_myr / active_milestone_remaining) + delta_finish_bonus * I[net_gift_myr >= active_milestone_remaining]) / (1 + lambda_anti_starve * completed_milestones)) + eta_visual_sim * max(0, cosine_sim)",
+        "params": {
+          "alpha_risk": 0.42,
+          "beta_progress": 0.25,
+          "gamma_completion_fraction": 0.20,
+          "delta_finish_bonus": 0.22,
+          "lambda_anti_starve": 1.25,
+          "eta_visual_sim_dedication": 0.18,
+          "eta_visual_sim_board": 0.0
+        },
+        "spillover_policy": "exact_next_milestone_then_next_mmas_pet_zero_overfunding"
+      },
       "catalog_record_schema": {
         "pet_id": "string",
         "display_name": "string",
@@ -121,31 +251,44 @@
         "age_months": "number",
         "state_id": "integer",
         "state_name": "string",
+        "region": "klang_valley | other_states",
         "rescuer_type": "Shelter | Individual Rescuer",
         "vaccinated": "1=Yes | 2=No | 3=Not Sure",
         "dewormed": "1=Yes | 2=No | 3=Not Sure",
         "sterilized": "1=Yes | 2=No | 3=Not Sure",
         "health": "1=Healthy | 2=Minor Injury | 3=Serious Injury",
         "unadopted_risk_p4": "number [0,1]",
-        "care_goal_myr": "integer",
-        "care_raised_myr": "integer",
+        "care_goal_myr": "integer (exact sum of milestones[].cost_myr)",
+        "care_raised_myr": "integer (initial baseline before live ledger delta)",
+        "milestones": [
+          {"id": "string", "label": "string", "cost_myr": "integer", "care_days": "integer"}
+        ],
         "pawpularity_score": "number [1,100]",
         "emb_index": "integer",
         "emb_scale": "number",
         "avatar_svg_seed": "string"
       },
-      "ranking_formula": "0.55 * cosine_sim + 0.35 * unadopted_risk_p4 + 0.10 * (1.0 - min(1.0, care_raised_myr / max(1, care_goal_myr)))"
+      "ranking_formula": "MMAS (state-aware discrete milestone completion + anti-starvation); legacy static 55/35/10 retained only as benchmark baseline"
     },
     "model_3_adoption_risk_lgbm": {
       "artifact_path": "web/public/models/adoption_lgbm.json",
       "max_size_mb": 2.5,
       "task": "binary_calibrated_p_unadopted_100d",
       "target_definition": "1 if AdoptionSpeed == 4 (unadopted after 100 days) else 0",
-      "validation_scheme": "5-fold GroupKFold(groups=RescuerID)",
+      "validation_scheme": "5-fold nested GroupKFold(groups=RescuerID) with Mondrian state-stratified calibration",
       "calibration": {
         "method": "isotonic_piecewise_linear",
         "knots_x": "array<float>",
         "knots_y": "array<float>"
+      },
+      "regional_calibration": {
+        "method": "mondrian_state_stratified_isotonic",
+        "klang_valley_state_ids": [41326, 41401],
+        "regions": {
+          "klang_valley": {"knots_x": "array<float>", "knots_y": "array<float>"},
+          "other_states": {"knots_x": "array<float>", "knots_y": "array<float>"}
+        },
+        "fallback": "calibration"
       },
       "feature_order": [
         "Type",
@@ -192,6 +335,7 @@
       "output_schema": {
         "raw_prob_p4": "float [0,1]",
         "calibrated_prob_p4": "float [0,1]",
+        "calibration_region": "klang_valley | other_states | global",
         "risk_tier": "LOW (<0.20) | MODERATE (0.20-0.40) | HIGH (>0.40)",
         "expected_shelter_days": "integer",
         "itemized_care_goal_myr": [
@@ -241,6 +385,7 @@
           "amount_myr": "number",
           "payment_method": "string",
           "referral_code": "string | null",
+          "apply_csr_match": "boolean (optional, default true)",
           "telemetry": "model_4_fraud_shield.feature_order object"
         },
         "response": {
@@ -248,6 +393,18 @@
           "status": "approved | challenged | blocked",
           "fraud_score": "float [0,1]",
           "sponsor_match_myr": "number",
+          "csr_match_myr": "number",
+          "completed_milestones_count": "integer",
+          "allocations": [
+            {
+              "pet_id": "string",
+              "milestone_id": "string",
+              "milestone_label": "string",
+              "applied_myr": "number",
+              "completed_now": "boolean",
+              "new_pet_raised_myr": "number"
+            }
+          ],
           "receipt": {
             "shelter_share_myr": "number",
             "platform_share_myr": "number",
@@ -276,7 +433,103 @@
           "total_simulated_myr": "number",
           "high_risk_pets_funded": "integer",
           "blocked_bot_attempts": "integer",
-          "avg_client_inference_ms": "number"
+          "avg_client_inference_ms": "number",
+          "completed_milestones_total": "integer",
+          "csr_allocated_myr": "number",
+          "csr_pool_remaining_myr": "number"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/ledger/state",
+        "response": {
+          "pet_raised_myr": "Record<pet_id, number>",
+          "completed_milestones_by_pet": "Record<pet_id, integer>",
+          "csr_pool": {
+            "pool_id": "string",
+            "sponsor_name": "string",
+            "initial_budget_myr": "number",
+            "remaining_myr": "number",
+            "match_ratio": "number",
+            "max_match_per_pledge_myr": "number",
+            "total_matched_myr": "number",
+            "milestones_completed": "integer"
+          },
+          "global_stats": {
+            "total_net_shelter_myr": "number",
+            "completed_milestones_total": "integer",
+            "unique_high_risk_pets_funded": "integer",
+            "gini_current": "number",
+            "stranded_myr": "number",
+            "overfunded_myr": "number"
+          },
+          "updated_at_utc": "ISO8601"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/csr/allocate",
+        "request": {
+          "sponsor_name": "string",
+          "budget_myr": "number (500..50000)",
+          "mode": "direct_milestones | match_pool_topup",
+          "region_filter": "all | other_states | klang_valley | state_id_string",
+          "species_filter": "all | Dog | Cat",
+          "milestone_focus": "all | deworming | meals | vaccination | spay_neuter | vet_care",
+          "max_share_per_pet": "number (0.05..0.5, default 0.20)",
+          "commit_to_ledger": "boolean (default false)",
+          "telemetry": "model_4_fraud_shield.feature_order object"
+        },
+        "response": {
+          "allocation_id": "string",
+          "status": "approved | challenged | blocked",
+          "fraud_score": "float [0,1]",
+          "receipt_hash_sha256": "string",
+          "committed": "boolean",
+          "split": {
+            "gross_budget_myr": "number",
+            "shelter_92pct_myr": "number",
+            "platform_8pct_myr": "number",
+            "gateway_0pct_myr": "number"
+          },
+          "mmas_plan": {
+            "completed_milestones": "integer",
+            "high_risk_milestones": "integer",
+            "unique_pets_supported": "integer",
+            "high_risk_pets_supported": "integer",
+            "care_days_funded": "integer",
+            "gini": "number",
+            "stranded_myr": "number",
+            "overfunded_myr": "number",
+            "allocations": [
+              {
+                "pet_id": "string",
+                "display_name": "string",
+                "state_name": "string",
+                "milestone_id": "string",
+                "milestone_label": "string",
+                "applied_myr": "number",
+                "completed_now": "boolean"
+              }
+            ]
+          },
+          "baseline_static_65_35": {
+            "completed_milestones": "integer",
+            "high_risk_milestones": "integer",
+            "unique_pets_supported": "integer",
+            "high_risk_pets_supported": "integer",
+            "care_days_funded": "integer",
+            "gini": "number",
+            "stranded_myr": "number",
+            "overfunded_myr": "number"
+          },
+          "lift_vs_static": {
+            "extra_milestones": "integer",
+            "extra_milestones_pct": "number",
+            "stranded_saved_myr": "number",
+            "gini_reduction": "number"
+          },
+          "timestamp_utc": "ISO8601"
         }
       }
     ]

@@ -13,12 +13,33 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.2427,
-    "care_goal_myr": 350,
+    "care_goal_myr": 300,
     "care_raised_myr": 105,
     "pawpularity_score": 60.9,
     "emb_index": 0,
     "emb_scale": 0.0026903851764408624,
-    "avatar_svg_seed": "biscuit"
+    "avatar_svg_seed": "biscuit",
+    "region": "klang_valley",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      }
+    ]
   },
   {
     "pet_id": "sunny",
@@ -34,12 +55,39 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.5727,
-    "care_goal_myr": 475,
+    "care_goal_myr": 395,
     "care_raised_myr": 190,
     "pawpularity_score": 37.4,
     "emb_index": 1,
     "emb_scale": 0.0029601182524613507,
-    "avatar_svg_seed": "sunny"
+    "avatar_svg_seed": "sunny",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "tofu",
@@ -55,12 +103,33 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.2956,
-    "care_goal_myr": 275,
+    "care_goal_myr": 300,
     "care_raised_myr": 110,
     "pawpularity_score": 52.0,
     "emb_index": 2,
     "emb_scale": 0.0038126221322637844,
-    "avatar_svg_seed": "tofu"
+    "avatar_svg_seed": "tofu",
+    "region": "klang_valley",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      }
+    ]
   },
   {
     "pet_id": "biscuitCat",
@@ -76,12 +145,33 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.2427,
-    "care_goal_myr": 300,
+    "care_goal_myr": 225,
     "care_raised_myr": 90,
     "pawpularity_score": 45.0,
     "emb_index": 3,
     "emb_scale": 0.0035256351542285107,
-    "avatar_svg_seed": "biscuitCat"
+    "avatar_svg_seed": "biscuitCat",
+    "region": "klang_valley",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      }
+    ]
   },
   {
     "pet_id": "luna",
@@ -97,12 +187,39 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.4968,
-    "care_goal_myr": 280,
+    "care_goal_myr": 290,
     "care_raised_myr": 70,
     "pawpularity_score": 26.8,
     "emb_index": 4,
     "emb_scale": 0.0030849355412280468,
-    "avatar_svg_seed": "luna"
+    "avatar_svg_seed": "luna",
+    "region": "klang_valley",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "pepper",
@@ -118,12 +235,33 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.1714,
-    "care_goal_myr": 200,
+    "care_goal_myr": 225,
     "care_raised_myr": 125,
     "pawpularity_score": 55.0,
     "emb_index": 5,
     "emb_scale": 0.0038919225921781046,
-    "avatar_svg_seed": "pepper"
+    "avatar_svg_seed": "pepper",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      }
+    ]
   },
   {
     "pet_id": "kopi",
@@ -139,12 +277,39 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.3635,
-    "care_goal_myr": 430,
+    "care_goal_myr": 395,
     "care_raised_myr": 110,
     "pawpularity_score": 44.7,
     "emb_index": 6,
     "emb_scale": 0.00321270349457508,
-    "avatar_svg_seed": "kopi"
+    "avatar_svg_seed": "kopi",
+    "region": "klang_valley",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "koko",
@@ -160,12 +325,33 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.6125,
-    "care_goal_myr": 370,
+    "care_goal_myr": 335,
     "care_raised_myr": 130,
     "pawpularity_score": 29.9,
     "emb_index": 7,
     "emb_scale": 0.0030531805800640675,
-    "avatar_svg_seed": "koko"
+    "avatar_svg_seed": "koko",
+    "region": "klang_valley",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "boba",
@@ -181,12 +367,39 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.2453,
-    "care_goal_myr": 455,
+    "care_goal_myr": 325,
     "care_raised_myr": 90,
     "pawpularity_score": 77.6,
     "emb_index": 8,
     "emb_scale": 0.003182366138368141,
-    "avatar_svg_seed": "boba"
+    "avatar_svg_seed": "boba",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      }
+    ]
   },
   {
     "pet_id": "satay",
@@ -202,12 +415,51 @@
     "sterilized": 2,
     "health": 2,
     "unadopted_risk_p4": 0.3842,
-    "care_goal_myr": 605,
+    "care_goal_myr": 570,
     "care_raised_myr": 90,
     "pawpularity_score": 49.4,
     "emb_index": 9,
     "emb_scale": 0.0031478860246853565,
-    "avatar_svg_seed": "satay"
+    "avatar_svg_seed": "satay",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "vet_care",
+        "label": "Veterinary Injury Care",
+        "cost_myr": 150,
+        "care_days": 45
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "pandan",
@@ -223,12 +475,27 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.2427,
-    "care_goal_myr": 370,
+    "care_goal_myr": 240,
     "care_raised_myr": 165,
     "pawpularity_score": 82.1,
     "emb_index": 10,
     "emb_scale": 0.0025269461898353154,
-    "avatar_svg_seed": "pandan"
+    "avatar_svg_seed": "pandan",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      }
+    ]
   },
   {
     "pet_id": "ciku",
@@ -244,12 +511,45 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.4968,
-    "care_goal_myr": 455,
+    "care_goal_myr": 420,
     "care_raised_myr": 135,
     "pawpularity_score": 38.9,
     "emb_index": 11,
     "emb_scale": 0.002900649712780329,
-    "avatar_svg_seed": "ciku"
+    "avatar_svg_seed": "ciku",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "bintang",
@@ -265,12 +565,39 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.4968,
-    "care_goal_myr": 430,
+    "care_goal_myr": 395,
     "care_raised_myr": 50,
     "pawpularity_score": 44.2,
     "emb_index": 12,
     "emb_scale": 0.00255432654553511,
-    "avatar_svg_seed": "bintang"
+    "avatar_svg_seed": "bintang",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "tehtarik",
@@ -286,12 +613,51 @@
     "sterilized": 2,
     "health": 2,
     "unadopted_risk_p4": 0.6727,
-    "care_goal_myr": 605,
+    "care_goal_myr": 570,
     "care_raised_myr": 60,
     "pawpularity_score": 34.7,
     "emb_index": 13,
     "emb_scale": 0.0032172984494937685,
-    "avatar_svg_seed": "tehtarik"
+    "avatar_svg_seed": "tehtarik",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "vet_care",
+        "label": "Veterinary Injury Care",
+        "cost_myr": 150,
+        "care_days": 45
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "roti",
@@ -307,12 +673,39 @@
     "sterilized": 2,
     "health": 2,
     "unadopted_risk_p4": 0.5465,
-    "care_goal_myr": 520,
+    "care_goal_myr": 485,
     "care_raised_myr": 115,
     "pawpularity_score": 43.8,
     "emb_index": 14,
     "emb_scale": 0.003169042388285239,
-    "avatar_svg_seed": "roti"
+    "avatar_svg_seed": "roti",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "vet_care",
+        "label": "Veterinary Injury Care",
+        "cost_myr": 150,
+        "care_days": 45
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "kuih",
@@ -328,12 +721,45 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.3842,
-    "care_goal_myr": 335,
+    "care_goal_myr": 315,
     "care_raised_myr": 60,
     "pawpularity_score": 31.0,
     "emb_index": 15,
     "emb_scale": 0.003456270131539172,
-    "avatar_svg_seed": "kuih"
+    "avatar_svg_seed": "kuih",
+    "region": "klang_valley",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "oyen",
@@ -349,12 +775,33 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.2427,
-    "care_goal_myr": 310,
+    "care_goal_myr": 225,
     "care_raised_myr": 80,
     "pawpularity_score": 43.9,
     "emb_index": 16,
     "emb_scale": 0.003527464594427995,
-    "avatar_svg_seed": "oyen"
+    "avatar_svg_seed": "oyen",
+    "region": "klang_valley",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      }
+    ]
   },
   {
     "pet_id": "kaya",
@@ -370,12 +817,33 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.4245,
-    "care_goal_myr": 250,
+    "care_goal_myr": 230,
     "care_raised_myr": 75,
     "pawpularity_score": 32.8,
     "emb_index": 17,
     "emb_scale": 0.0033471957435758097,
-    "avatar_svg_seed": "kaya"
+    "avatar_svg_seed": "kaya",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "seri",
@@ -391,12 +859,33 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.1714,
-    "care_goal_myr": 310,
+    "care_goal_myr": 225,
     "care_raised_myr": 125,
     "pawpularity_score": 45.4,
     "emb_index": 18,
     "emb_scale": 0.003485594678112841,
-    "avatar_svg_seed": "seri"
+    "avatar_svg_seed": "seri",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      }
+    ]
   },
   {
     "pet_id": "mocha",
@@ -412,12 +901,45 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.4968,
-    "care_goal_myr": 335,
+    "care_goal_myr": 315,
     "care_raised_myr": 50,
     "pawpularity_score": 37.1,
     "emb_index": 19,
     "emb_scale": 0.0034159656584732178,
-    "avatar_svg_seed": "mocha"
+    "avatar_svg_seed": "mocha",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "abu",
@@ -433,12 +955,51 @@
     "sterilized": 2,
     "health": 2,
     "unadopted_risk_p4": 0.4245,
-    "care_goal_myr": 485,
+    "care_goal_myr": 465,
     "care_raised_myr": 60,
     "pawpularity_score": 38.1,
     "emb_index": 20,
     "emb_scale": 0.003316561302800817,
-    "avatar_svg_seed": "abu"
+    "avatar_svg_seed": "abu",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "vet_care",
+        "label": "Veterinary Injury Care",
+        "cost_myr": 150,
+        "care_days": 45
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "cinnamon",
@@ -454,12 +1015,27 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.1714,
-    "care_goal_myr": 250,
+    "care_goal_myr": 165,
     "care_raised_myr": 90,
     "pawpularity_score": 55.5,
     "emb_index": 21,
     "emb_scale": 0.003651951476344912,
-    "avatar_svg_seed": "cinnamon"
+    "avatar_svg_seed": "cinnamon",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      }
+    ]
   },
   {
     "pet_id": "santan",
@@ -475,12 +1051,45 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.3635,
-    "care_goal_myr": 335,
+    "care_goal_myr": 315,
     "care_raised_myr": 95,
     "pawpularity_score": 22.2,
     "emb_index": 22,
     "emb_scale": 0.0034936281639759933,
-    "avatar_svg_seed": "santan"
+    "avatar_svg_seed": "santan",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
   },
   {
     "pet_id": "belang",
@@ -496,11 +1105,1250 @@
     "sterilized": 2,
     "health": 1,
     "unadopted_risk_p4": 0.4245,
-    "care_goal_myr": 335,
+    "care_goal_myr": 315,
     "care_raised_myr": 45,
     "pawpularity_score": 29.6,
     "emb_index": 23,
     "emb_scale": 0.003384676505261519,
-    "avatar_svg_seed": "belang"
+    "avatar_svg_seed": "belang",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "cendol",
+    "display_name": "Cendol",
+    "species": "Dog",
+    "breed_label": "Black & White Senior Mix",
+    "age_months": 66,
+    "state_id": 41367,
+    "state_name": "Kelantan",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 2,
+    "unadopted_risk_p4": 0.4245,
+    "care_goal_myr": 570,
+    "care_raised_myr": 70,
+    "pawpularity_score": 55.8,
+    "emb_index": 24,
+    "emb_scale": 0.0032685572706808255,
+    "avatar_svg_seed": "cendol",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "vet_care",
+        "label": "Veterinary Injury Care",
+        "cost_myr": 150,
+        "care_days": 45
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "dodol",
+    "display_name": "Dodol",
+    "species": "Dog",
+    "breed_label": "Cream Kampung Shepherd Mix",
+    "age_months": 34,
+    "state_id": 41334,
+    "state_name": "Perlis",
+    "rescuer_type": "Individual Rescuer",
+    "vaccinated": 2,
+    "dewormed": 1,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.3635,
+    "care_goal_myr": 395,
+    "care_raised_myr": 45,
+    "pawpularity_score": 45.0,
+    "emb_index": 25,
+    "emb_scale": 0.002533082417615755,
+    "avatar_svg_seed": "dodol",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "laksa",
+    "display_name": "Laksa",
+    "species": "Dog",
+    "breed_label": "Grey & White Terrier Mix",
+    "age_months": 46,
+    "state_id": 41415,
+    "state_name": "Labuan",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.6727,
+    "care_goal_myr": 420,
+    "care_raised_myr": 130,
+    "pawpularity_score": 32.7,
+    "emb_index": 26,
+    "emb_scale": 0.0031935206548435483,
+    "avatar_svg_seed": "laksa",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "sambal",
+    "display_name": "Sambal",
+    "species": "Dog",
+    "breed_label": "Tan & White Terrier Mix",
+    "age_months": 32,
+    "state_id": 41335,
+    "state_name": "Pahang",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 1,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.6727,
+    "care_goal_myr": 395,
+    "care_raised_myr": 105,
+    "pawpularity_score": 36.0,
+    "emb_index": 27,
+    "emb_scale": 0.002919208581053366,
+    "avatar_svg_seed": "sambal",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "rendang",
+    "display_name": "Rendang",
+    "species": "Dog",
+    "breed_label": "Copper Wirehair Mix",
+    "age_months": 58,
+    "state_id": 41325,
+    "state_name": "Kedah",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 2,
+    "unadopted_risk_p4": 0.3635,
+    "care_goal_myr": 570,
+    "care_raised_myr": 15,
+    "pawpularity_score": 58.2,
+    "emb_index": 28,
+    "emb_scale": 0.0028547489736962506,
+    "avatar_svg_seed": "rendang",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "vet_care",
+        "label": "Veterinary Injury Care",
+        "cost_myr": 150,
+        "care_days": 45
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "ondeh",
+    "display_name": "Ondeh",
+    "species": "Dog",
+    "breed_label": "White Kampung Terrier",
+    "age_months": 26,
+    "state_id": 41361,
+    "state_name": "Terengganu",
+    "rescuer_type": "Individual Rescuer",
+    "vaccinated": 1,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.2453,
+    "care_goal_myr": 265,
+    "care_raised_myr": 70,
+    "pawpularity_score": 71.6,
+    "emb_index": 29,
+    "emb_scale": 0.0033419608600496306,
+    "avatar_svg_seed": "ondeh",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      }
+    ]
+  },
+  {
+    "pet_id": "durian",
+    "display_name": "Durian",
+    "species": "Dog",
+    "breed_label": "Yellow Labrador Mix",
+    "age_months": 52,
+    "state_id": 41345,
+    "state_name": "Sabah",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.4245,
+    "care_goal_myr": 420,
+    "care_raised_myr": 125,
+    "pawpularity_score": 50.8,
+    "emb_index": 30,
+    "emb_scale": 0.002644117422929899,
+    "avatar_svg_seed": "durian",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "manggis",
+    "display_name": "Manggis",
+    "species": "Dog",
+    "breed_label": "Silky Brown Terrier Mix",
+    "age_months": 40,
+    "state_id": 41342,
+    "state_name": "Sarawak",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 1,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.2956,
+    "care_goal_myr": 300,
+    "care_raised_myr": 50,
+    "pawpularity_score": 77.9,
+    "emb_index": 31,
+    "emb_scale": 0.0027136234786566786,
+    "avatar_svg_seed": "manggis",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      }
+    ]
+  },
+  {
+    "pet_id": "rambutan",
+    "display_name": "Rambutan",
+    "species": "Dog",
+    "breed_label": "Golden Kampung Hound",
+    "age_months": 64,
+    "state_id": 41330,
+    "state_name": "Perak",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 2,
+    "unadopted_risk_p4": 0.5465,
+    "care_goal_myr": 570,
+    "care_raised_myr": 135,
+    "pawpularity_score": 39.5,
+    "emb_index": 32,
+    "emb_scale": 0.0028876162420107625,
+    "avatar_svg_seed": "rambutan",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "vet_care",
+        "label": "Veterinary Injury Care",
+        "cost_myr": 150,
+        "care_days": 45
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "keropok",
+    "display_name": "Keropok",
+    "species": "Dog",
+    "breed_label": "Black & Tan Dachshund Mix",
+    "age_months": 48,
+    "state_id": 41324,
+    "state_name": "Melaka",
+    "rescuer_type": "Individual Rescuer",
+    "vaccinated": 1,
+    "dewormed": 1,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.3842,
+    "care_goal_myr": 335,
+    "care_raised_myr": 45,
+    "pawpularity_score": 54.1,
+    "emb_index": 33,
+    "emb_scale": 0.0022979136996381863,
+    "avatar_svg_seed": "keropok",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 95,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "tapai",
+    "display_name": "Tapai",
+    "species": "Dog",
+    "breed_label": "White Maltese Mix",
+    "age_months": 12,
+    "state_id": 41332,
+    "state_name": "Negeri Sembilan",
+    "rescuer_type": "Individual Rescuer",
+    "vaccinated": 2,
+    "dewormed": 1,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.2427,
+    "care_goal_myr": 300,
+    "care_raised_myr": 40,
+    "pawpularity_score": 75.8,
+    "emb_index": 34,
+    "emb_scale": 0.0027144598209951805,
+    "avatar_svg_seed": "tapai",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      }
+    ]
+  },
+  {
+    "pet_id": "pulut",
+    "display_name": "Pulut",
+    "species": "Dog",
+    "breed_label": "Black Kampung Puppy",
+    "age_months": 6,
+    "state_id": 41336,
+    "state_name": "Johor",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.1917,
+    "care_goal_myr": 325,
+    "care_raised_myr": 15,
+    "pawpularity_score": 49.5,
+    "emb_index": 35,
+    "emb_scale": 0.00300964079503938,
+    "avatar_svg_seed": "pulut",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 60,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 180,
+        "care_days": 60
+      }
+    ]
+  },
+  {
+    "pet_id": "pisang",
+    "display_name": "Pisang",
+    "species": "Cat",
+    "breed_label": "Black & White Tabby",
+    "age_months": 42,
+    "state_id": 41367,
+    "state_name": "Kelantan",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.5022,
+    "care_goal_myr": 315,
+    "care_raised_myr": 55,
+    "pawpularity_score": 28.6,
+    "emb_index": 36,
+    "emb_scale": 0.003300831308515053,
+    "avatar_svg_seed": "pisang",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "kelapa",
+    "display_name": "Kelapa",
+    "species": "Cat",
+    "breed_label": "Brown Tabby Kitten",
+    "age_months": 5,
+    "state_id": 41334,
+    "state_name": "Perlis",
+    "rescuer_type": "Individual Rescuer",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.1254,
+    "care_goal_myr": 250,
+    "care_raised_myr": 15,
+    "pawpularity_score": 51.4,
+    "emb_index": 37,
+    "emb_scale": 0.003697969782070851,
+    "avatar_svg_seed": "kelapa",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      }
+    ]
+  },
+  {
+    "pet_id": "mutiara",
+    "display_name": "Mutiara",
+    "species": "Cat",
+    "breed_label": "White Odd-Eyed Shorthair",
+    "age_months": 26,
+    "state_id": 41415,
+    "state_name": "Labuan",
+    "rescuer_type": "Individual Rescuer",
+    "vaccinated": 2,
+    "dewormed": 1,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.2427,
+    "care_goal_myr": 225,
+    "care_raised_myr": 90,
+    "pawpularity_score": 51.1,
+    "emb_index": 38,
+    "emb_scale": 0.0034955437258472593,
+    "avatar_svg_seed": "mutiara",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      }
+    ]
+  },
+  {
+    "pet_id": "nangka",
+    "display_name": "Nangka",
+    "species": "Cat",
+    "breed_label": "Calico Kampung Kitten",
+    "age_months": 6,
+    "state_id": 41342,
+    "state_name": "Sarawak",
+    "rescuer_type": "Individual Rescuer",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.3842,
+    "care_goal_myr": 315,
+    "care_raised_myr": 60,
+    "pawpularity_score": 28.3,
+    "emb_index": 39,
+    "emb_scale": 0.0034643085453453966,
+    "avatar_svg_seed": "nangka",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "tempe",
+    "display_name": "Tempe",
+    "species": "Cat",
+    "breed_label": "Striped Street Kitten",
+    "age_months": 7,
+    "state_id": 41324,
+    "state_name": "Melaka",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 1,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.3596,
+    "care_goal_myr": 290,
+    "care_raised_myr": 35,
+    "pawpularity_score": 35.6,
+    "emb_index": 40,
+    "emb_scale": 0.003306887515886562,
+    "avatar_svg_seed": "tempe",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "apam",
+    "display_name": "Apam",
+    "species": "Cat",
+    "breed_label": "Deep Ginger Tabby",
+    "age_months": 38,
+    "state_id": 41332,
+    "state_name": "Negeri Sembilan",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.4245,
+    "care_goal_myr": 315,
+    "care_raised_myr": 115,
+    "pawpularity_score": 34.9,
+    "emb_index": 41,
+    "emb_scale": 0.0033813466237285943,
+    "avatar_svg_seed": "apam",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "timah",
+    "display_name": "Timah",
+    "species": "Cat",
+    "breed_label": "Silver Shorthair Tabby",
+    "age_months": 32,
+    "state_id": 41330,
+    "state_name": "Perak",
+    "rescuer_type": "Individual Rescuer",
+    "vaccinated": 1,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.4245,
+    "care_goal_myr": 255,
+    "care_raised_myr": 55,
+    "pawpularity_score": 32.8,
+    "emb_index": 42,
+    "emb_scale": 0.00353183075198977,
+    "avatar_svg_seed": "timah",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "langsat",
+    "display_name": "Langsat",
+    "species": "Cat",
+    "breed_label": "Grey Street Tabby",
+    "age_months": 56,
+    "state_id": 41345,
+    "state_name": "Sabah",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 2,
+    "unadopted_risk_p4": 0.4968,
+    "care_goal_myr": 465,
+    "care_raised_myr": 110,
+    "pawpularity_score": 37.8,
+    "emb_index": 43,
+    "emb_scale": 0.0035828926901179036,
+    "avatar_svg_seed": "langsat",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "vet_care",
+        "label": "Veterinary Injury Care",
+        "cost_myr": 150,
+        "care_days": 45
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "kicap",
+    "display_name": "Kicap",
+    "species": "Cat",
+    "breed_label": "Marmalade Kampung Cat",
+    "age_months": 46,
+    "state_id": 41327,
+    "state_name": "Pulau Pinang",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 1,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.4245,
+    "care_goal_myr": 290,
+    "care_raised_myr": 95,
+    "pawpularity_score": 32.1,
+    "emb_index": 44,
+    "emb_scale": 0.0034472815633758785,
+    "avatar_svg_seed": "kicap",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "serai",
+    "display_name": "Serai",
+    "species": "Cat",
+    "breed_label": "Seal-Point Siamese Mix",
+    "age_months": 24,
+    "state_id": 41401,
+    "state_name": "Kuala Lumpur",
+    "rescuer_type": "Individual Rescuer",
+    "vaccinated": 1,
+    "dewormed": 1,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.2427,
+    "care_goal_myr": 165,
+    "care_raised_myr": 35,
+    "pawpularity_score": 43.8,
+    "emb_index": 45,
+    "emb_scale": 0.0033032854241649,
+    "avatar_svg_seed": "serai",
+    "region": "klang_valley",
+    "milestones": [
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      }
+    ]
+  },
+  {
+    "pet_id": "halia",
+    "display_name": "Halia",
+    "species": "Cat",
+    "breed_label": "Green-Eyed Street Tabby",
+    "age_months": 54,
+    "state_id": 41335,
+    "state_name": "Pahang",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 1,
+    "unadopted_risk_p4": 0.4245,
+    "care_goal_myr": 315,
+    "care_raised_myr": 120,
+    "pawpularity_score": 29.6,
+    "emb_index": 46,
+    "emb_scale": 0.003356255180253757,
+    "avatar_svg_seed": "halia",
+    "region": "other_states",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
+  },
+  {
+    "pet_id": "limau",
+    "display_name": "Limau",
+    "species": "Cat",
+    "breed_label": "Dilute Calico Street Cat",
+    "age_months": 48,
+    "state_id": 41326,
+    "state_name": "Selangor",
+    "rescuer_type": "Shelter",
+    "vaccinated": 2,
+    "dewormed": 2,
+    "sterilized": 2,
+    "health": 2,
+    "unadopted_risk_p4": 0.6727,
+    "care_goal_myr": 465,
+    "care_raised_myr": 55,
+    "pawpularity_score": 18.9,
+    "emb_index": 47,
+    "emb_scale": 0.0031489636015704296,
+    "avatar_svg_seed": "limau",
+    "region": "klang_valley",
+    "milestones": [
+      {
+        "id": "deworming",
+        "label": "Deworming Treatment",
+        "cost_myr": 25,
+        "care_days": 14
+      },
+      {
+        "id": "meals",
+        "label": "Starter Shelter Meals",
+        "cost_myr": 45,
+        "care_days": 21
+      },
+      {
+        "id": "vaccination",
+        "label": "Core Vaccination Dose",
+        "cost_myr": 60,
+        "care_days": 30
+      },
+      {
+        "id": "spay_neuter",
+        "label": "Subsidized Spay / Neuter (TNR)",
+        "cost_myr": 120,
+        "care_days": 60
+      },
+      {
+        "id": "vet_care",
+        "label": "Veterinary Injury Care",
+        "cost_myr": 150,
+        "care_days": 45
+      },
+      {
+        "id": "shelter_boarding",
+        "label": "Long-Stay Shelter Food & Care",
+        "cost_myr": 65,
+        "care_days": 30
+      }
+    ]
   }
 ]
