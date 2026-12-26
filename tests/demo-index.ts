@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { createHash } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
-import { mockVision } from '../web/src/core/vision'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mockVision } from './synthetic-vision'
 import pets from '../web/public/models/twin_catalog.json'
 
 // Run only to rebuild the synthetic fixture with the bundled stock portraits.
@@ -25,10 +25,11 @@ try {
     pet.emb_scale = Math.max(...embedding.map(Math.abs)) / 127
     vectors.push(Buffer.from(Int8Array.from(embedding, x => Math.round(x / pet.emb_scale))))
   }
-  const dir = new URL('../web/public/models/', import.meta.url)
+  const dir = new URL('./node_modules/.tmp/synthetic/', import.meta.url)
+  await mkdir(dir, { recursive: true })
   await writeFile(new URL('twin_catalog.json', dir), JSON.stringify(pets, null, 2) + '\n')
   const binary = Buffer.concat(vectors)
   await writeFile(new URL('twin_index_int8.bin', dir), binary)
   const sha256 = createHash('sha256').update(binary).digest('hex')
-  await writeFile(new URL('../../src/demo-index.json', dir), JSON.stringify({ sha256 }) + '\n')
+  await writeFile(new URL('demo-index.json', dir), JSON.stringify({ sha256 }) + '\n')
 } finally { await browser.close() }

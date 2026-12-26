@@ -1,6 +1,6 @@
-import pets from '../../web/public/models/twin_catalog.json'
+import { campaignResult, emptyBook, pets, pledgeResult, snapshot, type Book } from './ledger'
 import fraudModel from '../../web/public/models/fraud_lgbm.json'
-import { api, currency, fraud, type Pledge, type Result, type Metrics } from '../../web/src/core/contract'
+import { api, currency, fraud, type Pledge, type Campaign, type Metrics, states } from '../../web/src/core/contract'
 import { hamming, jaccard, validHash, scoreFraud } from '../../web/src/core/shield'
 
 export interface Store {
@@ -15,9 +15,7 @@ interface Visit {
   lastPhoto?: { distance: number; overlap: number; at: number }
 }
 type Photo = { id: string; hash: string; shingles: string[] }
-type Totals = { myr: number; funded: string[]; blocked: number; ms: number; samples: number }
-const empty = (): Totals => ({ myr: 0, funded: [], blocked: 0, ms: 0, samples: 0 })
-const [pledge, check, impact] = api.endpoints
+const [pledge, check, impact, ledger, allocate] = api.endpoints
 export const limit = 30
 const minute = 60_000
 const reply = (data: unknown, status = 200, headers: Record<string,string> = {}) =>
@@ -26,11 +24,29 @@ const bad = () => reply({ error: 'Invalid request' }, 400)
 
 function validPledge(p: Pledge) {
   const tier = currency.tiers.find(t => t.id === p.tier_id)
-  const t = p.telemetry
   return tier && tier.amount_myr === p.amount_myr && pets.some(pet => pet.pet_id === p.pet_id) &&
     currency.payment_methods_simulated.includes(p.payment_method) &&
     (p.referral_code === null || (typeof p.referral_code === 'string' && /^[a-z0-9_-]{1,48}$/i.test(p.referral_code))) &&
-    t && fraud.feature_order.every(k => Number.isFinite(t[k]) && t[k] <= 1e7 &&
+    (p.apply_csr_match === undefined || typeof p.apply_csr_match === 'boolean')
+}
+
+function campaign(data: Record<string, unknown>): Campaign | null {
+  const { sponsor_name: name, budget_myr: budget, mode, region_filter: region, species_filter: species,
+    milestone_focus: focus, max_share_per_pet: cap = .2, commit_to_ledger: commit = false } = data
+  if (typeof name !== 'string' || !name.trim() || name.length > 96 ||
+    typeof budget !== 'number' || !Number.isFinite(budget) || budget < 500 || budget > 50000 ||
+    Math.abs(Math.round(budget * 100) - budget * 100) > 1e-8 ||
+    (mode !== 'direct_milestones' && mode !== 'match_pool_topup') ||
+    typeof region !== 'string' || !['all','klang_valley','other_states', ...states.map(s => String(s.id))].includes(region) ||
+    (species !== 'Dog' && species !== 'Cat' && species !== 'all') ||
+    typeof focus !== 'string' || (focus !== 'all' && !currency.default_csr_pool.focus_milestone_types.includes(focus)) ||
+    typeof cap !== 'number' || !Number.isFinite(cap) || cap < .05 || cap > .5 || typeof commit !== 'boolean') return null
+  return { sponsor_name: name.trim(), budget_myr: budget, mode, region_filter: region, species_filter: species,
+    milestone_focus: focus, max_share_per_pet: cap, commit_to_ledger: commit }
+}
+
+function validSignals(t: Pledge['telemetry']) {
+  return t && fraud.feature_order.every(k => Number.isFinite(t[k]) && t[k] <= 1e7 &&
       (k === 'pledge_amount_zscore' ? t[k] >= -100 : t[k] >= 0)) &&
     t.image_dhash_min_hamming <= 64 && Number.isInteger(t.image_dhash_min_hamming) &&
     t.desc_duplicate_jaccard <= 1 && [0, 1].includes(t.is_headless_ua)
@@ -49,11 +65,16 @@ export async function handle(request: Request, db: Store, now = Date.now()) {
   if (recent >= limit) return reply({ error: 'Rate limit reached. Try again in a minute.' }, 429, { 'Retry-After': '60' })
   visit.hits.push(now)
   await db.put(key, visit)
-  const totals = await db.get<Totals>('impact') ?? empty()
+  const book = await db.get<Book>('book:v2') ?? emptyBook()
+  if (endpoint === ledger) return reply(snapshot(book))
   if (endpoint === impact) {
+    const stats = snapshot(book).global_stats
     return reply({
-      total_simulated_myr: totals.myr, high_risk_pets_funded: totals.funded.length,
-      blocked_bot_attempts: totals.blocked, avg_client_inference_ms: totals.samples ? Math.round(totals.ms / totals.samples) : 0,
+      total_simulated_myr: book.gross, high_risk_pets_funded: stats.unique_high_risk_pets_funded,
+      blocked_bot_attempts: book.blocked, avg_client_inference_ms: book.samples ? Math.round(book.ms / book.samples) : 0,
+      completed_milestones_total: stats.completed_milestones_total,
+      csr_allocated_myr: Math.round((book.direct + book.pool.total_matched_myr) * 100) / 100,
+      csr_pool_remaining_myr: book.pool.remaining_myr,
     } satisfies Metrics)
   }
   const body = await request.json().catch(() => null) as Record<string, unknown> | null
@@ -85,15 +106,15 @@ export async function handle(request: Request, db: Store, now = Date.now()) {
     }
     return reply({ is_duplicate: duplicate, min_hamming: distance, matched_pet_id: duplicate ? match : null })
   }
-  if (endpoint !== pledge) return bad()
   const p = body as unknown as Pledge
-  if (!validPledge(p)) return bad()
+  const csr = endpoint === allocate ? campaign(body) : null
+  if (!validSignals(p.telemetry) || (endpoint === pledge ? !validPledge(p) : !csr)) return bad()
   const t = { ...p.telemetry }
   const activeCodes = (codes: Record<string, number>) => Object.fromEntries(
     Object.entries(codes).filter(([, at]) => now - at < 1_440 * minute).slice(-512))
   visit.referrals = activeCodes(visit.referrals)
   visit.matched = activeCodes(visit.matched ?? {})
-  const refKey = p.referral_code && 'ref:' + p.referral_code
+  const refKey = !csr && p.referral_code && 'ref:' + p.referral_code
   const repeated = refKey && refKey in visit.matched
   if (refKey) visit.referrals[refKey] = now
   t.requests_last_60s = Math.max(t.requests_last_60s, recent + 1)
@@ -105,30 +126,21 @@ export async function handle(request: Request, db: Store, now = Date.now()) {
     t.desc_duplicate_jaccard = Math.max(t.desc_duplicate_jaccard, visit.lastPhoto.overlap)
   }
   const score = scoreFraud(t, fraudModel)
-  const approved = score.status === 'approved'
-  if (refKey && approved && !repeated) visit.matched[refKey] = now
+  const timestamp = new Date(now).toISOString()
+  if (score.status === 'blocked') book.blocked++
+  if (csr) {
+    const result = await campaignResult(book, csr, score, timestamp)
+    if (result.committed) await db.put('campaign:' + result.allocation_id, { campaign: csr, ...result })
+    if (result.committed || score.status === 'blocked') await db.put('book:v2', book)
+    return reply(result)
+  }
+  const result = pledgeResult(book, p, score, !!refKey && !repeated, timestamp)
+  if (!result) return reply({ error: 'Care goal reached. Refresh the board.' }, 409)
+  if (refKey && score.status === 'approved' && !repeated) visit.matched[refKey] = now
   await db.put(key, visit)
-  const share = (pct: number) => approved ? Math.round(p.amount_myr * pct) / 100 : 0
-  const split = currency.allocation_split
-  const result: Result = {
-    pledge_id: crypto.randomUUID(), ...score,
-    sponsor_match_myr: approved && refKey && !repeated ? 2 : 0,
-    receipt: {
-      shelter_share_myr: share(split.shelter_or_rescuer_pct),
-      platform_share_myr: share(split.petfinder_platform_ops_pct),
-      gateway_est_myr: share(split.payment_gateway_est_pct),
-      timestamp_utc: new Date(now).toISOString(),
-    },
-  }
-  if (approved) {
-    totals.myr += p.amount_myr
-    const pet = pets.find(pet => pet.pet_id === p.pet_id)!
-    if (pet.unadopted_risk_p4 > .4 && !totals.funded.includes(p.pet_id)) totals.funded.push(p.pet_id)
-  }
-  if (score.status === 'blocked') totals.blocked++
   const ms = Number(request.headers.get('X-Inference-Ms') ?? NaN)
-  if (Number.isFinite(ms) && ms >= 0 && ms < 120000) { totals.ms += ms; totals.samples++ }
-  await db.put('impact', totals)
+  if (Number.isFinite(ms) && ms >= 0 && ms < 120000) { book.ms += ms; book.samples++ }
+  await db.put('book:v2', book)
   await db.put('pledge:' + result.pledge_id, { ...result, pet_id: p.pet_id, tier_id: p.tier_id, referral_code: p.referral_code })
   return reply(result)
 }

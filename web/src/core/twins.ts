@@ -1,3 +1,4 @@
+import { milestoneState, mmasScore } from './mmas'
 import { twins, clamp } from './contract'
 
 export interface Pet {
@@ -6,6 +7,8 @@ export interface Pet {
   species: 'Cat' | 'Dog'
   breed_label: string
   age_months: number
+  region: string
+  milestones: { id: string; label: string; cost_myr: number; care_days: number }[]
   state_id: number
   state_name: string
   rescuer_type: string
@@ -30,7 +33,7 @@ export function normalize(embedding: Float32Array) {
   return embedding.map(x => x / norm)
 }
 
-export function rankTwins(query: Float32Array, index: Int8Array, catalog: Pet[], species: Pet['species'], stateId = 0) {
+export function rankTwins(query: Float32Array, index: Int8Array, catalog: Pet[], species: Pet['species'], stateId = 0, gift = 22.5) {
   const dim = twins.embedding_dim
   if (index.length !== dim * catalog.length || query.length !== dim) throw new Error('Twin index size mismatch')
   const unit = normalize(query)
@@ -45,9 +48,10 @@ export function rankTwins(query: Float32Array, index: Int8Array, catalog: Pet[],
     }
     if (!(squared > 0) || !(pet.emb_scale > 0)) throw new Error('Invalid twin vector')
     const similarity = clamp(dot / Math.sqrt(squared), -1, 1)
-    const unmet = 1 - Math.min(1, pet.care_raised_myr / Math.max(1, pet.care_goal_myr))
-    return { ...pet, similarity, rank: .55 * similarity + .35 * pet.unadopted_risk_p4 + .10 * unmet }
-  }).sort((a, b) => b.rank - a.rank)
+    const state = milestoneState(pet.milestones, pet.care_raised_myr)
+    const rank = mmasScore(pet.unadopted_risk_p4, state, gift, similarity, twins.mmas_allocation.params.eta_visual_sim_dedication)
+    return { ...pet, similarity, rank }
+  }).filter(p => p.rank >= 0).sort((a, b) => b.rank - a.rank)
 }
 
 export function petImage(pet: Pet) {

@@ -86,7 +86,7 @@ const actions: Record<string, string> = {
 export function evaluate(listing: Listing, photo: Diagnostics, trees: Model) {
   if (!trees.calibration) throw new Error('Adoption model needs calibration knots')
   const order = adoption.feature_order
-  const { raw, calibrated, values } = predict(trees, order, listingFeatures(listing, photo))
+  const { raw, calibrated, calibration_region, values } = predict(trees, order, listingFeatures(listing, photo))
   const { contributions } = explain(trees, values)
   // A single binary probability cannot identify mean duration. This is a planning proxy.
   const days = Math.round(30 + 90 * calibrated)
@@ -96,7 +96,7 @@ export function evaluate(listing: Listing, photo: Diagnostics, trees: Model) {
   })).filter(f => Math.abs(f.contribution) > 1e-8)
     .sort((a, b) => b.contribution - a.contribution).slice(0, 3)
   return {
-    raw_prob_p4: raw, calibrated_prob_p4: calibrated,
+    raw_prob_p4: raw, calibrated_prob_p4: calibrated, calibration_region,
     risk_tier: calibrated < .2 ? 'LOW' : calibrated > .4 ? 'HIGH' : 'MODERATE',
     expected_shelter_days: days,
     itemized_care_goal_myr: budget(listing, days),

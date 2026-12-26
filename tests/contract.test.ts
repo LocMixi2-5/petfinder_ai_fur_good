@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import golden from '../contracts/mmas_golden_vectors.json'
+import { balances, milestoneState, mmasScore, applyGiftWithSpillover, comparePlans, rankBoard } from '../web/src/core/mmas'
+import { gate, receiptHash, type Campaign } from '../web/src/core/contract'
 import contract from '../contracts/model_contract.json'
 import { handle, limit, type Store } from '../worker/src/api'
 import adoptionModel from '../web/public/models/adoption_lgbm.json'
@@ -10,7 +13,8 @@ import { adoption, api, artifactUrl, currency, fraud, twins, vision } from '../w
 import { dHash, hamming, decision, scoreFraud, jaccard } from '../web/src/core/shield'
 import { explain, predict, isotonic, type Model } from '../web/src/core/trees'
 import { budget, evaluate, listingFeatures } from '../web/src/core/adoption'
-import { cropBox, mockVision, mountCrop, postprocess, preprocess } from '../web/src/core/vision'
+import { mockVision } from './synthetic-vision'
+import { cropBox, mountCrop, postprocess, preprocess } from '../web/src/core/vision'
 import { allocation, careShare, regionFor, topTraits } from '../web/src/core/collectible'
 import { rankTwins, type Pet } from '../web/src/core/twins'
 
@@ -52,14 +56,18 @@ const pledge = {
 }
 const bytes = readFileSync(new URL('../web/public/models/twin_index_int8.bin', import.meta.url))
 
-test('installed artifacts match contract 1.0.0, including exact input and output fields', () => {
-  assert.equal(contract.contract_version, '1.0.0')
+test('installed artifacts match contract 2.0.0, including exact input and output fields', () => {
+  assert.equal(contract.contract_version, '2.0.0')
+  assert.equal(artifactUrl(gate.artifact_path), '/models/pet_gate_fp16.onnx')
+  assert.deepEqual(gate.input, vision.input)
+  assert.equal(gate.thresholds.accept_pet_prob_gte, .25)
+  assert.deepEqual(gate.outputs.species_probs.labels, ['dog','cat','non_pet'])
   assert.equal(artifactUrl(vision.artifact_path), '/models/vision_fp16.onnx')
   assert.equal(vision.weight_storage, 'float16_weights_float32_compute')
   assert.deepEqual(adoptionModel.feature_names, adoption.feature_order)
   assert.deepEqual(fraudModel.feature_names, fraud.feature_order)
   assert.deepEqual(Object.keys(telemetry), fraud.feature_order)
-  keys(pledge, api.endpoints[0].request!)
+  keys({ ...pledge, apply_csr_match: true }, api.endpoints[0].request!)
   const features = listingFeatures(listing, photo)
   assert.deepEqual(Object.keys(features), adoption.feature_order)
   assert.equal(features.desc_word_count, 4)
@@ -215,7 +223,7 @@ test('fraud policy edges, including the inclusive 0.70 block', () => {
   assert.equal(scoreFraud(botBurst, fraudModel).status, 'blocked')
 })
 
-test('vision normalizes NCHW RGB, postprocesses 12 flags, clamps, crops and has a repeatable fallback', () => {
+test('vision normalizes NCHW RGB, postprocesses 12 flags, clamps, crops and validates a synthetic unit fixture', () => {
   const rgba = new Uint8ClampedArray(224 * 224 * 4)
   rgba.set([255, 128, 0, 255])
   const v = preprocess(rgba)
@@ -242,10 +250,13 @@ test('INT8 retrieval respects emb_index, cosine sign, need and state', () => {
   index[128] = 100
   const pets = catalog.slice(0,2) as Pet[]
   const ranked = rankTwins(query, index, pets, 'Dog')
-  assert.equal(ranked[0].pet_id, pets[1].pet_id)
-  const pet = pets[1]
-  close(ranked[0].rank, .55 + .35 * pet.unadopted_risk_p4 + .10 * (1 - pet.care_raised_myr / pet.care_goal_myr))
-  assert.equal(ranked[1].similarity, -1)
+  for (const pet of pets) {
+    const hit = ranked.find(p => p.pet_id === pet.pet_id)!
+    const similarity = pet.emb_index === 1 ? 1 : -1
+    close(hit.similarity,similarity)
+    close(hit.rank, mmasScore(pet.unadopted_risk_p4, milestoneState(pet.milestones,pet.care_raised_myr),22.5,similarity,.18))
+  }
+  assert.ok(ranked[0].rank >= ranked[1].rank)
   assert.equal(rankTwins(query, index, pets, 'Dog', pets[0].state_id).length, 1)
   assert.throws(() => rankTwins(query, new Int8Array(1), pets, 'Dog'))
 })
@@ -343,7 +354,12 @@ test('Worker returns contract receipts, deduplicates referrals, counts unique hi
   assert.equal(blocked.receipt.shelter_share_myr, 0)
   const impact = await (await request(2)).json()
   keys(impact, api.endpoints[2].response)
-  assert.deepEqual(impact, { total_simulated_myr:50, high_risk_pets_funded:1, blocked_bot_attempts:1, avg_client_inference_ms:32 })
+  assert.equal(impact.total_simulated_myr,50)
+  assert.equal(impact.blocked_bot_attempts,1)
+  assert.equal(impact.avg_client_inference_ms,32)
+  assert.equal(impact.csr_allocated_myr,50)
+  const ledger = await (await request(3)).json()
+  assert.equal(impact.high_risk_pets_funded, catalog.filter(p => p.unadopted_risk_p4 >= .4 && ledger.pet_raised_myr[p.pet_id] > 0).length)
 })
 
 test('Worker duplicate threshold is inclusive, validates digests and uses server-side similarity', async () => {
@@ -397,4 +413,164 @@ test('each checkout method and contract tier conserves the exact amount', async 
       close(receipt.shelter_share_myr + receipt.platform_share_myr + receipt.gateway_est_myr, tier.amount_myr)
     }
   }
+})
+
+const pets = catalog as Pet[]
+const benchmark = golden.csr_benchmark_2000_other_states
+const campaign: Campaign = { sponsor_name: 'Test', budget_myr: benchmark.budget_myr, mode: 'direct_milestones',
+  region_filter: benchmark.region_filter, species_filter: 'all', milestone_focus: 'all',
+  max_share_per_pet: benchmark.max_share_per_pet, commit_to_ledger: false }
+const precise = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-9, actual + ' != ' + expected)
+
+test('v2 catalog milestones, MMAS parameters and every score vector agree within 1e-9', () => {
+  assert.equal(golden.contract_version,contract.contract_version)
+  assert.deepEqual(golden.params,twins.mmas_allocation.params)
+  assert.equal(golden.catalog_count,pets.length)
+  for (const p of pets) {
+    assert.equal(p.region,contract.malaysia_states.find(s => s.id === p.state_id)?.region)
+    assert.equal(p.care_goal_myr,p.milestones.reduce((sum,m) => sum+m.cost_myr,0))
+    const full = milestoneState(p.milestones,p.care_goal_myr)
+    assert.equal(full.active_milestone,null)
+    assert.equal(full.completed_count,p.milestones.length)
+    assert.equal(mmasScore(1,full,100),-1e9)
+  }
+  for (const v of golden.score_checks) {
+    const p = pets.find(p => p.pet_id === v.pet_id)!
+    precise(p.care_raised_myr,v.raised_myr)
+    const st = milestoneState(p.milestones,v.raised_myr)
+    assert.equal(st.completed_count,v.completed_count)
+    assert.equal(st.active_milestone.id,v.active_milestone_id)
+    precise(st.active_remaining_myr,v.active_remaining_myr)
+    precise(st.active_progress,v.active_progress)
+    precise(mmasScore(p.unadopted_risk_p4,st,22.5),v.mmas_score_board_22_5)
+    precise(mmasScore(p.unadopted_risk_p4,st,22.5,.65,.18),v.mmas_score_dedication_sim065_22_5)
+  }
+})
+
+test('golden RM 22.50 spillover and exact RM 2000 portfolio comparison', () => {
+  const initial = balances(pets)
+  assert.deepEqual(applyGiftWithSpillover(pets,{ ...initial },'rambutan',22.5),golden.spillover_rambutan_22_5_net)
+  const plan = comparePlans(pets,initial,campaign)
+  const { allocations, ...stats } = plan.mmas_plan
+  assert.equal(plan.net,benchmark.net_shelter_92pct_myr)
+  assert.equal(plan.eligibleCount,benchmark.eligible_pets_count)
+  assert.deepEqual(stats,benchmark.mmas)
+  assert.deepEqual(plan.baseline_static_65_35,benchmark.baseline_static)
+  assert.equal(plan.lift_vs_static.extra_milestones,benchmark.extra_milestones)
+  precise(allocations.reduce((s,a) => s+a.applied_myr,0),plan.net)
+  assert.deepEqual(initial,balances(pets))
+})
+
+test('Mondrian knots take precedence in both regions, absent regions use global calibration', () => {
+  const curve = (y: number) => ({ knots_x: [0,1], knots_y: [y,y] })
+  const regions = { klang_valley: curve(.11), other_states: curve(.88) }
+  const trained = { ...adoptionModel, regional_calibration: { regions } }
+  for (const { id: State, region } of contract.malaysia_states) {
+    const result = evaluate({ ...listing,State },photo,trained)
+    assert.equal(result.calibration_region,region)
+    assert.equal(result.calibrated_prob_p4,region === 'klang_valley' ? .11 : .88)
+  }
+  for (const regional_calibration of [undefined, { regions: { other_states: regions.other_states } }]) {
+    const result = evaluate(listing,photo,{ ...trained, regional_calibration })
+    assert.equal(result.calibration_region,'global')
+    precise(result.calibrated_prob_p4,isotonic(result.raw_prob_p4,adoptionModel.calibration))
+  }
+})
+
+test('Worker ledger stores deltas and re-ranks after exact spillover with and without a match', async () => {
+  const call = worker()
+  const read = async () => (await call(3)).json()
+  const start = await read()
+  const schema = api.endpoints[3].response
+  keys(start,schema)
+  keys(start.global_stats,schema.global_stats!)
+  keys(start.csr_pool,schema.csr_pool!)
+  assert.equal(start.csr_pool.remaining_myr,5000)
+  assert.ok(Object.values(start.pet_raised_myr).every(n => n === 0))
+  const before = rankBoard(pets,balances(pets))[0].pet.pet_id
+  const receipt = await (await call(0,{ ...pledge,pet_id:'rambutan',apply_csr_match:false,referral_code:null })).json()
+  assert.equal(receipt.csr_match_myr,0)
+  assert.equal(receipt.completed_milestones_count,2)
+  assert.deepEqual(receipt.allocations,golden.spillover_rambutan_22_5_net.map(({display_name,state_name,...line}) => line))
+  keys(receipt.allocations[0],api.endpoints[0].response.allocations![0])
+  const changed = await read()
+  assert.equal(changed.pet_raised_myr.rambutan,10)
+  assert.equal(changed.completed_milestones_by_pet.rambutan,3)
+  assert.notEqual(rankBoard(pets,balances(pets,changed.pet_raised_myr))[0].pet.pet_id,before)
+  const match = await (await call(0,{ ...pledge,pet_id:'biscuit',amount_myr:50,tier_id:'spay_neuter' })).json()
+  assert.equal(match.csr_match_myr,25)
+  const end = await read()
+  assert.equal(end.csr_pool.total_matched_myr,25)
+  assert.equal(end.csr_pool.remaining_myr,4975)
+  assert.equal(end.global_stats.total_net_shelter_myr,92.5)
+  assert.equal(end.global_stats.overfunded_myr,0)
+})
+
+test('Worker CSR hash, same-snapshot benchmark, preview isolation, direct and top-up commits', async () => {
+  const call = worker()
+  const read = async () => (await call(3)).json()
+  const start = await read()
+  const run = async (params: Campaign) => (await call(4,{ ...params, telemetry })).json()
+  keys({ ...campaign,telemetry },api.endpoints[4].request!)
+  const preview = await run(campaign)
+  const schema = api.endpoints[4].response
+  keys(preview,schema)
+  for (const key of ['split','mmas_plan','baseline_static_65_35','lift_vs_static'] as const) keys(preview[key],schema[key]!)
+  keys(preview.mmas_plan.allocations[0],schema.mmas_plan!.allocations[0])
+  const { receipt_hash_sha256, ...result } = preview
+  assert.match(receipt_hash_sha256,/^[a-f0-9]{64}$/)
+  assert.equal(await receiptHash(campaign,result),receipt_hash_sha256)
+  assert.notEqual(await receiptHash({ ...campaign,sponsor_name:'tampered' },result),receipt_hash_sha256)
+  assert.equal(preview.committed,false)
+  assert.deepEqual(await read(),start)
+  assert.equal(preview.lift_vs_static.extra_milestones,27)
+  assert.equal(preview.split.shelter_92pct_myr,1840)
+  const commit = await run({ ...campaign, commit_to_ledger:true })
+  assert.equal(commit.committed,true)
+  assert.deepEqual(commit.mmas_plan,preview.mmas_plan)
+  const direct = await read()
+  assert.equal(direct.global_stats.completed_milestones_total,44)
+  assert.equal(direct.global_stats.total_net_shelter_myr,1840)
+  assert.equal(direct.csr_pool.remaining_myr,5000)
+  const topup = await run({ ...campaign,mode:'match_pool_topup',commit_to_ledger:true })
+  assert.equal(topup.committed,true)
+  assert.notDeepEqual(topup.mmas_plan,preview.mmas_plan)
+  const end = await read()
+  assert.equal(end.csr_pool.remaining_myr,6840)
+  assert.deepEqual(end.pet_raised_myr,direct.pet_raised_myr)
+  assert.equal((await (await call(2)).json()).csr_allocated_myr,1840)
+})
+
+test('Worker CSR denies all four attack probes and challenge, validates constraints', async () => {
+  for (const signals of [borderline,...probes.slice(1).map(([,values]) => Object.fromEntries(fraud.feature_order.map((key,i) => [key,values[i]])))]) {
+    const call = worker()
+    const start = await (await call(3)).json()
+    const out = await (await call(4,{ ...campaign,commit_to_ledger:true,telemetry:signals })).json()
+    assert.equal(out.status,signals === borderline ? 'challenged' : 'blocked')
+    assert.equal(out.committed,false)
+    assert.deepEqual(out.mmas_plan.allocations,[])
+    assert.deepEqual(await (await call(3)).json(),start)
+  }
+  const call = worker()
+  for (const change of [{budget_myr:499},{budget_myr:50001},{max_share_per_pet:.51},{region_filter:'999'},
+    {species_filter:'None'},{milestone_focus:'unknown'},{sponsor_name:' '},{mode:'wrong'},{telemetry:{}},{commit_to_ledger:1}]) {
+    assert.equal((await call(4,{ ...campaign,telemetry,...change })).status,400)
+  }
+})
+
+test('CSR enforces live focus, state, species and cumulative cap even above available demand', () => {
+  const start = balances(pets)
+  const plan = comparePlans(pets,start,{ ...campaign,region_filter:'41326',species_filter:'Dog',milestone_focus:'vaccination',budget_myr:500,max_share_per_pet:.05 })
+  assert.ok(plan.mmas_plan.allocations.length > 0 && plan.unspent > 0)
+  for (const a of plan.mmas_plan.allocations) {
+    const p = pets.find(p => p.pet_id === a.pet_id)!
+    assert.equal(p.state_id,41326)
+    assert.equal(p.species,'Dog')
+    assert.equal(a.milestone_id,'vaccination')
+    assert.ok(plan.end[p.pet_id]-start[p.pet_id] <= 23)
+  }
+  const full = comparePlans(pets,start,{ ...campaign,region_filter:'all',budget_myr:50000 })
+  assert.equal(full.mmas_plan.overfunded_myr,0)
+  assert.ok(full.unspent > 0)
+  for (const pet of pets) assert.equal(full.end[pet.pet_id],pet.care_goal_myr)
 })

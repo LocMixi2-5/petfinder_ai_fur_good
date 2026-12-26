@@ -1,6 +1,6 @@
-import { api, currency, type Duplicate, type Metrics, type Pledge, type Result } from './core/contract'
+import { api, currency, type Campaign, type CsrResult, type LedgerState, type Duplicate, type Metrics, type Pledge, type Result } from './core/contract'
 
-const [pledge, duplicate, metrics] = api.endpoints
+const [pledge, duplicate, metrics, ledger, csr] = api.endpoints
 const started = performance.now()
 let pointers = 0
 document.addEventListener('pointermove', () => { pointers++ }, { passive: true })
@@ -34,7 +34,8 @@ async function send<T>(path: string, data?: unknown, ms?: number): Promise<T> {
     headers: { 'Content-Type': 'application/json', ...(ms === undefined ? {} : { 'X-Inference-Ms': String(ms) }) },
   } : {})
   if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
-    throw new Error(response.status === 429 ? 'Too many requests. Try again in a minute.' : 'Demo service unavailable. Please retry.')
+    throw new Error(response.status === 409 ? 'Care goal reached. Refresh the board.' :
+      response.status === 429 ? 'Too many requests. Try again in a minute.' : 'Demo service unavailable. Please retry.')
   }
   return response.json()
 }
@@ -54,10 +55,15 @@ export async function checkPhoto(hash: string, description: string) {
   return send<Duplicate>(duplicate.path, { dhash_hex: hash, desc_shingles: await shingles(description) })
 }
 export function simulate(pet_id: string, tier: typeof currency.tiers[number], payment_method: string,
-  ms: number, sample = telemetry(tier.amount_myr)) {
+  ms?: number, sample = telemetry(tier.amount_myr), apply_csr_match = true) {
   const ref = new URLSearchParams(location.search).get('ref')
   const data: Pledge = { pet_id, tier_id: tier.id, amount_myr: tier.amount_myr, payment_method,
     referral_code: ref && /^[a-z0-9_-]{1,48}$/i.test(ref) ? ref : null,
-    telemetry: sample }
+    apply_csr_match, telemetry: sample }
   return send<Result>(pledge.path, data, ms)
 }
+
+export const getLedger = () => send<LedgerState>(ledger.path)
+export const allocate = (campaign: Campaign) => send<CsrResult>(csr.path, {
+  ...campaign, telemetry: telemetry(campaign.budget_myr),
+})

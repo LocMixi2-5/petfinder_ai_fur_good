@@ -1,4 +1,4 @@
-import { sigmoid } from './contract'
+import { adoption, sigmoid } from './contract'
 
 type Leaf = { leaf_value: number; leaf_count?: number }
 interface Split {
@@ -12,17 +12,18 @@ interface Split {
   right_child: Tree
 }
 type Tree = Leaf | Split
-interface Knots { knots_x: number[]; knots_y: number[]; method: string }
+interface Knots { knots_x: number[]; knots_y: number[]; method?: string }
 export interface Model {
   feature_names: string[]
   tree_info: { tree_structure: Tree }[]
   objective?: string
   calibration?: Knots
+  regional_calibration?: { regions?: Partial<Record<'klang_valley' | 'other_states', Knots>> }
   demo?: boolean
 }
 
 export function isotonic(x: number, { knots_x: xs, knots_y: ys, method }: Knots) {
-  if (method !== 'isotonic_piecewise_linear' || !Number.isFinite(x) || !xs.length ||
+  if ((method !== undefined && method !== 'isotonic_piecewise_linear') || !Number.isFinite(x) || !xs.length ||
       xs.length !== ys.length || xs.some((v, i) => !Number.isFinite(v) || !Number.isFinite(ys[i]) ||
         ys[i] < 0 || ys[i] > 1 || (i > 0 && (v <= xs[i - 1] || ys[i] < ys[i - 1])))) {
     throw new Error('Invalid isotonic calibration')
@@ -63,7 +64,12 @@ export function predict(model: Model, order: string[], features: Record<string, 
   const slope = Number(model.objective?.match(/sigmoid:([\d.e+-]+)/)?.[1] ?? 1)
   if (!Number.isFinite(margin * slope)) throw new Error('Invalid model result')
   const raw = sigmoid(margin * slope)
-  return { margin, raw, calibrated: model.calibration ? isotonic(raw, model.calibration) : raw, values }
+  const region = adoption.regional_calibration.klang_valley_state_ids.includes(features.State)
+    ? 'klang_valley' : 'other_states'
+  const local = model.regional_calibration?.regions?.[region]
+  const curve = local ?? model.calibration
+  return { margin, raw, calibrated: curve ? isotonic(raw, curve) : raw, values,
+    calibration_region: local ? region : 'global' }
 }
 
 type Branch = { known: number; unknown: number }

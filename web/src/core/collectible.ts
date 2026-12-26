@@ -9,9 +9,11 @@ const traits: Record<string, string> = {
   Human: 'With Human', Occlusion: 'Peek-a-Boo', Info: 'Info Frame', Blur: 'Soft Bokeh',
 }
 
-export function topTraits(flags: Record<string, number>) {
+const traitsMs = ['Fokus tajam','Mata berseri','Muka jelas','Jarak dekat','Beraksi','Aksesori','Berkumpulan','Kolaj','Bersama orang','Mengintai','Bingkai info','Bokeh lembut']
+
+export function topTraits(flags: Record<string, number>, lang = 'en') {
   return composition.flag_names.slice().sort((a, b) => flags[b] - flags[a])
-    .slice(0, 3).map(name => traits[name] ?? name)
+    .slice(0, 3).map(name => lang === 'ms' ? traitsMs[composition.flag_names.indexOf(name)] : traits[name] ?? name)
 }
 
 const regions: Record<string, [string, string]> = {

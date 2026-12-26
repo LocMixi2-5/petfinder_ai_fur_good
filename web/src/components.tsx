@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Crop, Eye, Upload, X } from 'lucide-react'
-import { analyze, type Photo } from './photos'
+import { useLanguage } from './language'
+import { analyze, NonPetError, type GateResult, type Photo } from './photos'
 import { artifactUrl } from './core/contract'
 import { cropBox, mountCrop } from './core/vision'
 import type { Model } from './core/trees'
@@ -14,7 +15,7 @@ export function useModel(spec: { artifact_path: string; feature_order: string[];
       const buf = await response.arrayBuffer()
       if (!response.ok || buf.byteLength > spec.max_size_mb * 1024 ** 2) throw new Error()
       const data: Model = JSON.parse(new TextDecoder().decode(buf))
-      if (!data.tree_info.length || data.feature_names.join() !== spec.feature_order.join()) throw new Error()
+      if (data.demo !== false || !data.tree_info.length || data.feature_names.join() !== spec.feature_order.join()) throw new Error()
       setModel(data)
     }).catch(() => setError('We couldn’t load the AI helper. Please refresh the page and try again.'))
   }, [spec])
@@ -22,30 +23,37 @@ export function useModel(spec: { artifact_path: string; feature_order: string[];
 }
 
 export function usePhoto(sample: string) {
+  const [rejection, setRejection] = useState<GateResult>()
   const [photo, setPhoto] = useState<Photo>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(true)
   const latest = useRef(0)
   async function load(file: File | string) {
     const id = ++latest.current
+    setPhoto(undefined)
+    setRejection(undefined)
     setPending(true)
     setError('')
     try {
       const result = await analyze(file)
       if (id === latest.current) setPhoto(result)
     } catch (e) {
-      if (id === latest.current) setError((e as Error).message)
+      if (id !== latest.current) return
+      if (e instanceof NonPetError) setRejection(e.gate)
+      else setError((e as Error).message)
     } finally { if (id === latest.current) setPending(false) }
   }
   useEffect(() => { void load(sample) }, [sample])
-  return { photo, error, pending, load }
+  return { photo, rejection, error, pending, load }
 }
 
-export function UploadButton({ state, label = 'Upload photo' }: { state: ReturnType<typeof usePhoto>; label?: string }) {
+export function UploadButton({ state, label }: { state: ReturnType<typeof usePhoto>; label?: string }) {
+  const { t } = useLanguage()
+  label ??= t('Upload photo','Muat naik foto')
   const input = useRef<HTMLInputElement>(null)
   return <>
     <button className="tint btn" disabled={state.pending} onClick={() => input.current?.click()}>
-      <Upload size={16} strokeWidth={2.5}/><span>{state.pending ? 'Reading…' : label}</span>
+      <Upload size={16} strokeWidth={2.5}/><span>{state.pending ? t('Reading…','Membaca…') : label}</span>
     </button>
     <input type="file" hidden aria-label={label} ref={input} accept="image/png,image/jpeg,image/webp"
       onChange={e => { const file = e.target.files?.[0]; if (file) void state.load(file); e.target.value = '' }} />
@@ -55,8 +63,10 @@ export function UploadButton({ state, label = 'Upload photo' }: { state: ReturnT
 export function Portrait({ photo, smart = false, toggle, heatmap = false, toggleHeatmap }: {
   photo?: Photo; smart?: boolean; toggle?: () => void; heatmap?: boolean; toggleHeatmap?: () => void
 }) {
+  const { t } = useLanguage()
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
+    if (!photo) canvas.current?.getContext('2d')?.clearRect(0,0,480,480)
     if (!photo || !canvas.current) return
     const { image, attention } = photo
     const ctx = canvas.current.getContext('2d')!
@@ -115,13 +125,13 @@ export function Portrait({ photo, smart = false, toggle, heatmap = false, toggle
     ctx.restore()
   }, [photo, smart, heatmap])
   return <div className="portrait">
-    <canvas width={480} height={480} ref={canvas} aria-label="Pet photo" />
+    <canvas width={480} height={480} ref={canvas} aria-label={t('Pet photo','Foto haiwan')} />
     <div className="contents">{(toggle || toggleHeatmap) && <div className="portrait-controls">
       <div className="contents">{toggle && <button aria-pressed={smart} onClick={toggle} className="crop-control">
-        <Crop size={13}/><span>Smart crop</span><span className="contents">{smart && <Check size={12}/>}</span>
+        <Crop size={13}/><span>{t('Smart crop','Pangkas pintar')}</span><span className="contents">{smart && <Check size={12}/>}</span>
       </button>}</div>
       <div className="contents">{toggleHeatmap && <button aria-pressed={heatmap} onClick={toggleHeatmap} className="crop-control">
-        <Eye size={13}/><span>AI attention</span><span className="contents">{heatmap && <Check size={12}/>}</span>
+        <Eye size={13}/><span>{t('AI attention','Fokus AI')}</span><span className="contents">{heatmap && <Check size={12}/>}</span>
       </button>}</div>
     </div>}</div>
   </div>
@@ -130,6 +140,7 @@ export function Portrait({ photo, smart = false, toggle, heatmap = false, toggle
 export function Modal({ title, close, children, wide = false }: {
   title: string; close: () => void; children: ReactNode; wide?: boolean
 }) {
+  const { t } = useLanguage()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
@@ -140,12 +151,33 @@ export function Modal({ title, close, children, wide = false }: {
     onClick={e => { if (e.target === ref.current) close() }}>
     <div className="dialog-body">
       <div className="row mb-5"><h2><span>{title}</span></h2>
-        <button aria-label="Close" className="icon-btn" onClick={close}><X size={20}/></button>
+        <button aria-label={t('Close','Tutup')} className="icon-btn" onClick={close}><X size={20}/></button>
       </div>
       <div className="contents">{children}</div>
     </div>
   </dialog>
 }
 export function ErrorText({ message }: { message: string }) {
-  return message ? <p className="error" role="alert">{message}</p> : null
+  const { t } = useLanguage()
+  const messages: Record<string, string> = {
+    'Use a JPG, PNG or WebP image up to 15 MB.': 'Pilih fail JPG, PNG atau WebP sehingga 15 MB.',
+    'Choose a readable image up to 48 megapixels.': 'Pilih imej yang jelas sehingga 48 megapiksel.',
+    'Photo analysis unavailable. Please retry.': 'Analisis foto tidak tersedia. Cuba lagi.',
+    'Too many requests. Try again in a minute.': 'Terlalu banyak permintaan. Cuba lagi dalam seminit.',
+    'Care goal reached. Refresh the board.': 'Sasaran tercapai. Muat semula papan.',
+  }
+  return message ? <p className="error" role="alert"><span>{t(message, messages[message] ?? 'Perkhidmatan tidak tersedia. Sila cuba lagi.')}</span></p> : null
+}
+
+export function Detection({ state }: { state: ReturnType<typeof usePhoto> }) {
+  const { t } = useLanguage()
+  const gate = state.rejection ?? state.photo?.gate
+  if (!gate) return null
+  const names = [t('Dog','Anjing'), t('Cat','Kucing'), t('Other','Lain-lain')]
+  return <div className={state.rejection ? 'note verdict caution my-3' : 'detection'} role={state.rejection ? 'alert' : 'status'}
+    data-gate={gate.engine} data-gate-ms={gate.runMs} data-probs={gate.probabilities.join(',')}>
+    <div>{state.rejection && <b><span>{t('No dog or cat detected. Please upload a pet photo.',
+      'Tiada anjing atau kucing dikesan. Sila muat naik foto haiwan kesayangan anda.')}</span></b>}</div>
+    <small><span>{names.map((n,i) => n + ' ' + (gate.probabilities[i]*100).toFixed(1) + '%').join(' · ')}</span></small>
+  </div>
 }

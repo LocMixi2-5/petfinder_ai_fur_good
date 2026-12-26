@@ -211,7 +211,7 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-PawSpark Rescue Twin Demo Portrait Attributions (Zero PetFinder.my competition data)
+TajaEkor Rescue Twin Demo Portrait Attributions (Zero PetFinder.my competition data)
 All images below are verified CC0 or CC-BY open-licensed photographs sourced via Wikimedia Commons API:
 
 - web/public/pets/kopi.jpg (Dog 'Kopi') | License: CC BY 2.0 | Author: Shixart1985 | Source: https://commons.wikimedia.org/wiki/File:A_cheerful_brown_dog_with_a_wagging_tongue.jpg
@@ -232,3 +232,29 @@ All images below are verified CC0 or CC-BY open-licensed photographs sourced via
 - web/public/pets/cinnamon.jpg (Cat 'Cinnamon') | License: CC0 | Author: MBaikovets | Source: https://commons.wikimedia.org/wiki/File:Disgusted_cat.jpg
 - web/public/pets/santan.jpg (Cat 'Santan') | License: CC0 | Author: Asabae2752 | Source: https://commons.wikimedia.org/wiki/File:Cat_in_front_of_grass.jpg
 - web/public/pets/belang.jpg (Cat 'Belang') | License: CC0 | Author: Joselodos | Source: https://commons.wikimedia.org/wiki/File:Cat_among_the_rocks.jpg
+
+# --- TajaEkor v3 Expansion (24 Additional Portraits Across All 15 Malaysian States) ---
+- web/public/pets/cendol.jpg (Dog 'Cendol') | License: CC BY 2.0 | Author: Reba Spike | Source: https://commons.wikimedia.org/wiki/File:A_senior_mixed_breed_dog_(51051357731).jpg
+- web/public/pets/dodol.jpg (Dog 'Dodol') | License: CC BY 2.0 | Author: Rennett Stowe from USA | Source: https://commons.wikimedia.org/wiki/File:Smiling_Dog_(2594247316).jpg
+- web/public/pets/laksa.jpg (Dog 'Laksa') | License: CC0 | Author: Joselodos | Source: https://commons.wikimedia.org/wiki/File:American_Staffordshire_terrier_portrait.jpg
+- web/public/pets/sambal.jpg (Dog 'Sambal') | License: CC BY 2.0 | Author: sparkieg | Source: https://commons.wikimedia.org/wiki/File:Jack_Russell_Terrier_portrait.jpg
+- web/public/pets/rendang.jpg (Dog 'Rendang') | License: CC BY 2.0 | Author: Brian chee | Source: https://commons.wikimedia.org/wiki/File:Welsh_Terrier_portrait.jpg
+- web/public/pets/ondeh.jpg (Dog 'Ondeh') | License: CC0 | Author: Karen Arnold | Source: https://commons.wikimedia.org/wiki/File:West-highland-white-terrier-dog.jpg
+- web/public/pets/durian.jpg (Dog 'Durian') | License: CC BY 2.0 | Author: localpups | Source: https://commons.wikimedia.org/wiki/File:3062-labrador-sitting-dog-show_(20499435755).jpg
+- web/public/pets/manggis.jpg (Dog 'Manggis') | License: CC0 | Author: Karen Arnold | Source: https://commons.wikimedia.org/wiki/File:Cute-dog-licking-lips.jpg
+- web/public/pets/rambutan.jpg (Dog 'Rambutan') | License: CC BY 3.0 | Author: Skansken | Source: https://commons.wikimedia.org/wiki/File:Gul_labradortik.JPG
+- web/public/pets/keropok.jpg (Dog 'Keropok') | License: CC0 | Author: Bicanski | Source: https://commons.wikimedia.org/wiki/File:Bassotto_tedesco.jpg
+- web/public/pets/tapai.jpg (Dog 'Tapai') | License: CC0 | Author: Pezibear at Pixabay | Source: https://commons.wikimedia.org/wiki/File:Dog-1123016_960_720.jpg
+- web/public/pets/pulut.jpg (Dog 'Pulut') | License: CC0 | Author: Sina | Source: https://commons.wikimedia.org/wiki/File:Dog123454.jpg
+- web/public/pets/pisang.jpg (Cat 'Pisang') | License: CC BY 4.0 | Author: 4300streetcar | Source: https://commons.wikimedia.org/wiki/File:Tuxedo_patterned_black_mackerel_tabby_and_white_cat.jpg
+- web/public/pets/kelapa.jpg (Cat 'Kelapa') | License: CC0 | Author: ksphotofive | Source: https://commons.wikimedia.org/wiki/File:A_seemingly_innocent_kitten_(Pixabay).jpg
+- web/public/pets/mutiara.jpg (Cat 'Mutiara') | License: CC0 | Author: Firman MPH | Source: https://commons.wikimedia.org/wiki/File:A_white_kitten.jpg
+- web/public/pets/nangka.jpg (Cat 'Nangka') | License: CC BY 2.0 | Author: Ivan Dos Santos Muniz from Brazil | Source: https://commons.wikimedia.org/wiki/File:Alice_(31195956917).jpg
+- web/public/pets/tempe.jpg (Cat 'Tempe') | License: CC BY 2.0 | Author: Domenico Salvagnin from Legnaro, Italy | Source: https://commons.wikimedia.org/wiki/File:Cute_(137546083).jpg
+- web/public/pets/apam.jpg (Cat 'Apam') | License: CC0 | Author: Alexandra | Source: https://commons.wikimedia.org/wiki/File:Cat-1046544.jpg
+- web/public/pets/timah.jpg (Cat 'Timah') | License: CC0 | Author: sandrobolo - Pixabay contributor | Source: https://commons.wikimedia.org/wiki/File:Cat_tilting_head_(2008;_cropped_2024).jpg
+- web/public/pets/langsat.jpg (Cat 'Langsat') | License: CC0 | Author: Kim Dae Jeung | Source: https://commons.wikimedia.org/wiki/File:Feral_cat_5.jpg
+- web/public/pets/kicap.jpg (Cat 'Kicap') | License: CC0 | Author: Leroy_Skalstad | Source: https://commons.wikimedia.org/wiki/File:Orange_tabby_cat-932269.jpg
+- web/public/pets/serai.jpg (Cat 'Serai') | License: CC0 | Author: webandi | Source: https://commons.wikimedia.org/wiki/File:Siamese-Cat_Andreas-LischkaPixabay.jpg
+- web/public/pets/halia.jpg (Cat 'Halia') | License: CC BY 4.0 | Author: Юрий Д.К. | Source: https://commons.wikimedia.org/wiki/File:Cat_in_Efremov,_Russia1.jpg
+- web/public/pets/limau.jpg (Cat 'Limau') | License: CC0 | Author: Judgefloro | Source: https://commons.wikimedia.org/wiki/File:9935Black_tortoiseshell_and_white_cat_portraits_in_the_Philippines_06.jpg

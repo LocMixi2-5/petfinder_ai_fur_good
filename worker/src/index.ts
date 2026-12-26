@@ -21,7 +21,7 @@ export default {
         chunks.push(chunk)
       }
     }
-    const ledger = env.LEDGER.get(env.LEDGER.idFromName('pawspark-demo'))
+    const ledger = env.LEDGER.get(env.LEDGER.idFromName('tajaekor-v2'))
     return ledger.fetch(request.url, { method: request.method, headers: request.headers,
       body: bytes ? new Blob(chunks) : undefined })
   },

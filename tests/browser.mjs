@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
@@ -7,6 +8,10 @@ import { preview } from '../web/node_modules/vite/dist/node/index.js'
 
 const require = createRequire(import.meta.url)
 const contract = require('../contracts/model_contract.json')
+const { Miniflare, convertV4MiniflareOptions } = createRequire(new URL('../worker/package.json', import.meta.url))('miniflare')
+const gate = contract.models.model_0_pet_ood_gate
+const gatePath = gate.artifact_path.replace('web/public','')
+const gateWeights = await readFile(new URL('../' + gate.artifact_path, import.meta.url))
 const vision = contract.models.model_1_vision_onnx
 const twins = contract.models.model_2_rescue_twin_index
 const catalog = require('../' + twins.metadata_path)
@@ -65,26 +70,33 @@ async function verifyVision(probe, mode) {
       await route.continue()
     })
   }
-  const [response, binary, metadata] = await Promise.all([
-    probe.waitForResponse(r => r.url().endsWith('.onnx'), { timeout: 30000 }),
+  const [response, gateFile, binary, metadata] = await Promise.all([
+    probe.waitForResponse(origin + modelPath, { timeout: 120000 }),
+    probe.waitForResponse(origin + gatePath, { timeout: 30000 }),
     probe.waitForResponse(origin + twins.binary_path.replace('web/public', ''), { timeout: 120000 }),
     probe.waitForResponse(origin + twins.metadata_path.replace('web/public', ''), { timeout: 120000 }),
-    probe.goto(origin + '/?ref=browser'),
+    probe.goto(origin + '/?ref=browser#studio'),
   ])
   assert.equal(response.url(), origin + modelPath)
   assert.equal(response.status(), 200)
   assert.ok((await response.body()).equals(weights), 'Preview must serve the installed ONNX weights')
-  assert.equal(index.length, 3072)
+  assert.ok((await gateFile.body()).equals(gateWeights))
+  assert.equal(index.length, 6144)
   assert.ok((await binary.body()).equals(index))
   assert.deepEqual(await metadata.json(), catalog)
-  await probe.locator('.twin-name').first().waitFor()
+  await probe.locator('.twin-name').first().waitFor({ timeout: 120000 })
   const read = async () => {
     await probe.getByRole('button', { name: 'Upload photo', exact: true }).waitFor({ timeout: 120000 })
     const sample = await probe.locator('.privacy [data-engine]').evaluate(el => ({
+      gate: Number(document.querySelector('[data-gate]').dataset.gateMs),
+      gateEngine: document.querySelector('[data-gate]').dataset.gate,
+      species: el.dataset.species,
       engine: el.dataset.engine, run: Number(el.dataset.runMs), analysis: Number(el.dataset.analysisMs),
       score: parseInt(document.querySelector('.score-label strong').textContent, 10),
       dispatches: window.dispatches ?? 0,
     }))
+    assert.equal(sample.gateEngine, engine)
+    assert.ok(sample.gate > 0 && sample.gate <= sample.analysis)
     assert.equal(sample.engine, engine, 'Unexpected inference backend or demo fallback')
     assert.ok(sample.run > 0 && sample.run <= sample.analysis && Number.isFinite(sample.analysis))
     assert.ok(sample.score >= 1 && sample.score <= 100)
@@ -118,9 +130,13 @@ async function verifyVision(probe, mode) {
   for (const pet of uploads) {
     await probe.locator('input[type=file]').first().setInputFiles('public/pets/' + pet + '.jpg')
     const sample = await read()
+    const expected = pet === 'luna' ? 'Cat' : 'Dog'
+    assert.equal(sample.species,expected,'Auto-species for ' + pet)
+    assert.equal(await probe.getByRole('button',{name:expected,exact:true}).getAttribute('aria-pressed'),'true')
     if (engine === 'WebGPU') assert.ok(sample.dispatches > (warm.at(-1) ?? first).dispatches)
     warm.push(sample)
   }
+  assert.equal(assets.filter(path => path === gatePath).length,1)
   const scores = warm.map(s => s.score)
   const counters = await probe.evaluate(() => [window.modelInputs, window.adapterRequests ?? 0])
   assert.deepEqual(counters, [uploads.length + 1, adapterRequests])
@@ -129,6 +145,7 @@ async function verifyVision(probe, mode) {
   assert.equal(scores.at(-1), first.score)
   assert.ok(new Set(scores).size > 1, 'Uploaded photos must affect predictions')
   const median = metric => warm.map(s => s[metric]).sort((a,b) => a-b)[Math.floor(warm.length / 2)]
+  console.log('PASS · ' + mode + ' · M0 first ' + first.gate.toFixed(1) + ' ms · warm median M0 ' + median('gate').toFixed(1) + ' ms · M1 ' + median('run').toFixed(1) + ' ms')
   console.log('PASS · ' + mode + ' → ' + engine + ' · ' + modelPath + ' · first analysis ' + first.analysis.toFixed(1)
     + ' ms (session.run ' + first.run.toFixed(1) + ' ms) · ' + warm.length + ' warm session.run samples ['
     + warm.map(s => s.run.toFixed(1)).join(', ') + '] ms · median ' + median('run').toFixed(1)
@@ -138,15 +155,25 @@ async function verifyVision(probe, mode) {
 
 const web = fileURLToPath(new URL('../web/', import.meta.url))
 process.chdir(web)
-const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+// Exercise the compiled Worker and its SQLite Durable Object. Bypass Vite's
+// in-memory API adapter entirely, including during reloads.
+const mf = new Miniflare(convertV4MiniflareOptions({
+  cf: false, modules: true, script: await readFile(new URL('../worker/dist/index.js',import.meta.url),'utf8'),
+  compatibilityDate:'2025-11-01', durableObjects: { LEDGER: { className: 'Ledger', useSQLite: true } },
+}))
+const worker = await mf.ready
+const server = await preview({ configFile: false, preview: {
+  host: '127.0.0.1', port: 0, proxy: { '/api': worker.origin },
+} })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
-const launchOpts = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}
+const launchOpts = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }
 const browser = await chromium.launch(launchOpts)
+console.log('Chrome',browser.version(),'· local workerd + SQLite Durable Object')
 const errors = []
 const page = await browser.newPage({ viewport: { width: 1360, height: 900 } })
-page.setDefaultTimeout(8000)
+page.setDefaultTimeout(15000)
 const button = name => page.getByRole('button', { name, exact: true })
-const visible = text => page.getByText(text).first().waitFor({ state: 'visible' })
+const visible = text => page.getByText(text).filter({visible:true}).first().waitFor({ state: 'visible' })
 const card = page.locator('.stage .pawcard')
 
 // Translate replaces text nodes with nested font elements. React's old text
@@ -192,6 +219,115 @@ async function verifyTranslatedCheckout() {
   console.log('PASS · translated checkout, FPX → DuitNow QR → Stripe → FPX, zero page errors')
 }
 
+async function verifyGate() {
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 640
+    canvas.height = 480
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0,0,640,480)
+    ctx.fillStyle = 'black'
+    ctx.font = 'bold 36px sans-serif'
+    ctx.fillText('INVOICE #001 · RM 100',50,80)
+    for (let i=0;i<10;i++) ctx.fillRect(50,130+28*i,480,2)
+    return canvas.toDataURL().split(',')[1]
+  })
+  const upload = page.locator('input[type=file]').first()
+  await upload.setInputFiles({ name:'invoice.png', mimeType:'image/png', buffer:Buffer.from(png,'base64') })
+  await visible('No dog or cat detected')
+  const probs = (await page.locator('[data-gate]').getAttribute('data-probs')).split(',').map(Number)
+  assert.equal(probs.length,3)
+  assert.ok(probs[0]+probs[1] < .25)
+  assert.equal(await page.locator('[data-engine],.twin-name,.pawcard').count(),0)
+  assert.ok(await button('Sponsor & unlock HD').isDisabled())
+  await button('BM').click()
+  await visible('Tiada anjing atau kucing dikesan')
+  assert.equal(await page.locator('html').getAttribute('lang'),'ms')
+  await button('EN').click()
+  await upload.setInputFiles('public/pets/milo.jpg')
+  await page.locator('[data-species=Dog]').waitFor()
+  await page.locator('.twin-name').waitFor()
+  console.log('PASS · non-pet rejected, EN/BM, auto-species, recovered with trained vision · invoice',probs)
+}
+
+async function verifyBoard() {
+  await page.locator('nav a[href="#board"]').click()
+  await visible('Finish-Line Care Board')
+  await visible('2x CSR Match Active')
+  await snap('board')
+  await button('BM').click()
+  await visible('Papan Sasaran Penjagaan')
+  await visible('Padanan CSR 2x Aktif')
+  await button('EN').click()
+  const board = page.locator('.board')
+  const state = board.getByRole('combobox',{name:'State',exact:true})
+  await state.waitFor()
+  assert.equal(await state.locator('option').count(),16)
+  await state.selectOption('41326')
+  for (const loc of await board.locator('.location').allTextContents()) assert.equal(loc,'Selangor')
+  await board.getByRole('combobox',{name:'Region',exact:true}).selectOption('other_states')
+  await board.getByRole('combobox',{name:'Species',exact:true}).selectOption('Cat')
+  await board.getByRole('combobox',{name:'Milestone',exact:true}).selectOption('meals')
+  const ids = await board.locator('article').evaluateAll(cards => cards.map(c => c.dataset.pet))
+  assert.ok(ids.length && ids.every(id => catalog.some(p => p.pet_id === id && p.species === 'Cat' && p.region === 'other_states')))
+  await button('Reset').click()
+  const first = board.locator('article').first()
+  const id = await first.getAttribute('data-pet')
+  const goal = await first.getAttribute('data-milestone')
+  await first.getByRole('button').click()
+  const [post,get] = await Promise.all([
+    page.waitForResponse(origin + '/api/v1/pledges/simulate'),page.waitForResponse(origin + '/api/v1/ledger/state'),
+    button('Simulate RM 25 pledge').click(),
+  ])
+  const gift = await post.json()
+  const ledger = await get.json()
+  assert.equal(gift.status,'approved')
+  assert.equal(gift.csr_match_myr,25)
+  assert.ok(gift.allocations.length > 1 && gift.allocations[0].completed_now)
+  assert.equal(gift.allocations[0].milestone_id,goal)
+  assert.equal(gift.allocations[0].pet_id,id)
+  assert.ok(ledger.pet_raised_myr[id] >= gift.allocations[0].applied_myr)
+  await button('See updated board').click()
+  await visible('Board re-ranked')
+  await page.waitForFunction(old => document.querySelector('article')?.dataset.pet !== old,id)
+  const next = await first.getAttribute('data-pet')
+  await page.reload()
+  await first.waitFor()
+  assert.equal(await first.getAttribute('data-pet'),next)
+  assert.notEqual(next,id)
+  console.log('PASS · live pledge and SQLite ledger re-ranking across reload',id,'→',next)
+}
+
+async function verifyCSR() {
+  await page.locator('nav a[href="#csr"]').click()
+  await visible('CSR Matching Desk (B2B)')
+  await page.getByLabel('Sponsor name').fill('Test Care Malaysia')
+  const [response] = await Promise.all([page.waitForResponse(origin + '/api/v1/csr/allocate'),button('Optimize with MMAS').click()])
+  const result = await response.json()
+  assert.equal(result.status,'approved')
+  assert.ok(result.lift_vs_static.extra_milestones > 0)
+  await visible('Audited ESG/CSR Impact Certificate')
+  assert.equal(Number(await page.locator('[data-lift]').getAttribute('data-lift')),result.lift_vs_static.extra_milestones)
+  assert.equal(await page.locator('.comparison tbody tr').count(),6)
+  assert.equal(result.mmas_plan.overfunded_myr,0)
+  await snap('csr')
+  for (const type of ['JSON','PNG']) {
+    const [file] = await Promise.all([page.waitForEvent('download'),button('Download '+type).click()])
+    const bytes = await readFile(await file.path())
+    if (type === 'JSON') {
+      const { campaign, result: payload, receipt_hash_sha256 } = JSON.parse(bytes)
+      assert.equal(campaign.sponsor_name,'Test Care Malaysia')
+      assert.equal(receipt_hash_sha256,result.receipt_hash_sha256)
+      assert.equal(createHash('sha256').update(JSON.stringify({campaign,result:payload})).digest('hex'),receipt_hash_sha256)
+    } else assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[1440,1240])
+  }
+  await button('BM').click()
+  await visible('Sijil Impak ESG/CSR Beraudit')
+  await button('EN').click()
+  console.log('PASS · CSR positive lift, independently verified JSON and PNG exports · +' + result.lift_vs_static.extra_milestones)
+}
+
 async function verifyRecovery() {
   // Force a one-off React effect error in a separate page. The main flow
   // must never reach this screen, even with every checkout label replaced.
@@ -213,7 +349,7 @@ async function verifyRecovery() {
     await recovery.getByRole('heading', { name: 'Rescuer Widget' }).waitFor()
     await recovery.getByText('Care goal').waitFor()
     await open.click()
-    await recovery.getByRole('dialog', { name: 'How PawSpark works' }).waitFor()
+    await recovery.getByRole('dialog', { name: 'How TajaEkor works' }).waitFor()
     assert.deepEqual(errors, [])
     console.log('PASS · friendly recovery and working tab after a forced dialog failure')
   } finally { await recovery.close() }
@@ -235,7 +371,7 @@ async function verifyCatalog() {
       await img.decode()
       return { src: img.getAttribute('src'), width: img.naturalWidth, height: img.naturalHeight }
     })))
-    assert.equal(images.length, 12)
+    assert.equal(images.length, 24)
     for (const { src, width, height } of images) {
       assert.ok(width > 0 && height > 0, src)
       portraits.add(src)
@@ -249,10 +385,10 @@ async function verifyCatalog() {
     }
     await button('Close').click()
   }
-  assert.equal(visitedStates.size, 12)
-  assert.equal(portraits.size, 24)
+  assert.equal(visitedStates.size, 15)
+  assert.equal(portraits.size, 48)
   assert.equal(await page.evaluate(() => window.modelInputs), inputs)
-  console.log('PASS · 24 decoded portraits, 3,072-byte INT8 index, 12 state filters, zero re-embedding')
+  console.log('PASS · 48 decoded portraits, 6,144-byte INT8 index, 15 state filters, zero re-embedding')
 }
 
 async function openTrainedTab(name, spec) {
@@ -298,7 +434,7 @@ async function verifyEdition(unlocked) {
 }
 const snap = async name => {
   if (process.env.PAW_SCREENSHOTS) await page.screenshot({
-    path: fileURLToPath(new URL('node_modules/.tmp/' + name + '.png', import.meta.url)), fullPage: true })
+    path: fileURLToPath(new URL('node_modules/.tmp/taja-' + name + '.png', import.meta.url)), fullPage: true })
 }
 function monitor(probe) {
   probe.on('pageerror', e => errors.push(String(e)))
@@ -322,11 +458,12 @@ monitor(page)
 
 try {
   const wasmScores = await verifyVision(page, 'forced WASM')
+  await verifyGate()
   await translateText(page.locator('main'))
   await button('How it works').click()
   const about = page.getByRole('dialog')
   await about.getByText('How the AI works').click()
-  for (const text of ['trained ONNX model', 'trained LightGBM model', 'demo profiles are fictional', 'payments are simulated']) {
+  for (const text of ['trained ONNX models', 'trained LightGBM model', 'demo profiles are fictional', 'payments are simulated']) {
     await about.getByText(text).waitFor()
   }
   await button('Close').click()
@@ -340,6 +477,9 @@ try {
   await button('Photo insights').click()
   assert.equal(await page.locator('.flag-grid > div').count(), 12)
   await button('Photo insights').click()
+  await button('BM').click()
+  await page.locator('canvas[aria-label*="Sijil untuk"]').waitFor()
+  await button('EN').click()
   await page.getByLabel('Pet name').fill('Olive')
   await page.locator('input[type=file]').first().setInputFiles('public/pets/luna.jpg')
   await button('Upload photo').waitFor()
@@ -352,43 +492,70 @@ try {
   await button('Rose').click()
   await button('Smart crop').click()
   await button('RM 25').click()
-  assert.match(await card.getAttribute('aria-label'), /Olive with Luna, Kuala Lumpur.*RM 25 Vax & Deworm Share/)
+  assert.match(await card.getAttribute('aria-label'), /Olive with Luna, Kuala Lumpur.*RM 25 Vaccination & Deworming Share/)
   await button('Enlarge preview').click()
   await page.locator('dialog .pawcard[width="960"]').waitFor()
   await button('Close').click()
   await button('Sponsor & unlock HD').click()
   await button('Simulate RM 25 pledge').waitFor()
-  await page.getByRole('button', { name: /Spay \/ Neuter Share/ }).click()
+  await page.getByRole('button', { name: /Spay \/ Neuter TNR Share/ }).click()
   await button('Simulate RM 50 pledge').waitFor()
-  assert.match(await card.getAttribute('aria-label'), /RM 50 Spay \/ Neuter Share, Free Preview/)
-  await page.getByRole('button', { name: /Shelter Meals Share/ }).click()
+  assert.match(await card.getAttribute('aria-label'), /RM 50 Spay \/ Neuter TNR Share, Free Preview/)
+  await page.getByRole('button', { name: /Shelter Meals Pack/ }).click()
   await verifyTranslatedCheckout()
   await snap('checkout')
-  await verifyPledge('Simulate RM 10 pledge', 'approved')
-  await visible('HD PawCard unlocked')
-  const [download] = await Promise.all([page.waitForEvent('download'), button('Download HD PawCard').click()])
+  // Luna needs RM 35. RM 22.50 net + RM 25 match finishes her vaccine.
+  await page.getByRole('button',{name:/Vaccination & Deworming Share/}).click()
+  await page.evaluate(() => {
+    window.certificateLines = []
+    const write = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text,...args) {
+      if (this.canvas.width === 1080) window.certificateLines.push(text)
+      return write.call(this,text,...args)
+    }
+  })
+  await verifyPledge('Simulate RM 25 pledge', 'approved')
+  await visible('HD certificate unlocked')
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button',{name:'Download HD certificate'}).click()])
   const png = await readFile(await download.path())
-  assert.match(download.suggestedFilename(), /Olive-RM10\.png$/)
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1920, 2400])
+  assert.match(download.suggestedFilename(), /TajaEkor-Olive-RM25\.png$/)
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1350])
+  const lines = await page.evaluate(() => window.certificateLines.join('|'))
+  for (const key of ['Milestone Completion Certificate','Core Vaccination Dose','CSR match RM 25','90%','8%','2%']) {
+    assert.ok(lines.includes(key),key)
+  }
   await button('Close').click()
   await verifyEdition(true)
-  assert.match(await card.getAttribute('aria-label'), /RM 10 Shelter Meals Share, Unlocked HD/)
+  assert.match(await card.getAttribute('aria-label'), /RM 25 Vaccination & Deworming Share, Unlocked HD/)
+  await button('BM').click()
+  await Promise.all([page.waitForEvent('download'),button('Muat turun sijil HD').click()])
+  const ms = await page.evaluate(() => window.certificateLines.join('|'))
+  assert.match(ms,/Sijil Pencapaian Sasaran Penjagaan/)
+  assert.match(ms,/Dos Vaksin Teras/)
+  assert.match(ms,/Padanan CSR RM 25/)
+  await button('EN').click()
   await button('RM 50').click()
   await verifyEdition(false)
   await button('Sponsor & unlock HD').waitFor()
-  await button('RM 10').click()
+  await button('RM 25').click()
   await verifyEdition(true)
-  await button('Download HD card').waitFor()
+  await button('Download HD certificate').waitFor()
   await button('Impact & AI').click()
-  await page.getByRole('dialog').getByText('RM 10', { exact: true }).waitFor()
-  await page.getByRole('dialog').getByText('4 real AI models deployed').waitFor()
+  await page.getByRole('dialog').locator('.big-value').getByText('RM 25', { exact: true }).waitFor()
+  await page.getByRole('dialog').getByText('M0 · EdgeNeXt XX-Small · ONNX').waitFor()
   await page.getByRole('dialog').getByText('Unit economics calculator').waitFor()
   await button('Close').click()
   console.log('PASS · fresh upload, twin search, preview, sandbox, HD export, impact')
 
+  await verifyBoard()
+  await verifyCSR()
   await openTrainedTab('Rescuer Widget', contract.models.model_3_adoption_risk_lgbm)
   await visible('Care goal')
   await visible('For shelter staff')
+  await button('BM').click()
+  await visible('Petua iklan')
+  await visible('Bajet penjagaan')
+  await button('EN').click()
   await translateText(page.locator('.two-col:visible'))
   await button('For developers: Embed code').click()
   await visible('PetFinder.my developers paste this one line')
@@ -399,7 +566,7 @@ try {
   await visible('before isotonic calibration · WASM')
   await page.getByText('How the AI scored this draft').click()
   const risk = await page.locator('.big-value').textContent()
-  await page.getByLabel('Health').selectOption({ label: 'Serious injury' })
+  await page.getByRole('combobox',{name:'Health',exact:true}).selectOption({ label: 'Serious injury' })
   await visible('Vet care')
   await page.getByLabel('Age in months').fill('84')
   assert.notEqual(await page.locator('.big-value').textContent(), risk)
@@ -411,6 +578,9 @@ try {
   await button('Close').click()
   await snap('rescuer')
   await openTrainedTab('Fraud Shield', contract.models.model_4_fraud_shield)
+  await button('BM').click()
+  await visible('1. Semakan foto curi')
+  await button('EN').click()
   await visible('1. Stolen photo check')
   await visible('2. Bot & referral spam check')
   const signals = page.locator('.signals')
@@ -436,9 +606,10 @@ try {
   await visible('64-bit dHash distance: 0')
   await snap('shield')
   console.log('PASS · widget edits, dHash resubmission, simulated bot block')
-  for (const width of [320, 390, 768, 840, 1024]) {
+  for (const lang of ['BM','EN']) for (const width of [320, 390, 768, 840, 1024]) {
+    await button(lang).click()
     await page.setViewportSize({ width, height: 840 })
-    for (const id of ['studio','rescuer','shield']) {
+    for (const id of ['board','studio','csr','rescuer','shield']) {
       await page.locator('nav a[href="#' + id + '"]').click()
       await page.locator('nav a[href="#' + id + '"][aria-current]').waitFor()
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
@@ -463,10 +634,12 @@ try {
     }
   } finally { await gpu.close() }
   assert.deepEqual(errors, [])
+  console.log('PASS · zero page errors, external requests or demo fallbacks')
 } catch (error) {
   console.log(errors, await page.locator('body').innerText().catch(() => ''))
   throw error
 } finally {
   await browser.close()
   await server.close()
+  await mf.dispose()
 }
